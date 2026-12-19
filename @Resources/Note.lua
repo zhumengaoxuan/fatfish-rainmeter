@@ -1610,7 +1610,7 @@ layout = function()
     local names = { '“ª', '∂˛', '»˝', 'Àƒ', 'ŒÂ', '¡˘', '»’' }
     for i = 0, 6 do
         setOpt('CalW' .. i, 'X', rnd((x0 + i * (cw + gap) + cw / 2) * scale))
-        setOpt('CalW' .. i, 'Y', rnd((y0 + hdrH / 2) * scale) + 5 - rnd(2 * scale))
+        setOpt('CalW' .. i, 'Y', rnd((y0 + hdrH / 2) * scale) + 5 - rnd(7 * scale))
         setOpt('CalW' .. i, 'FontSize', rnd(8 * scale))
         setOpt('CalW' .. i, 'Text', names[i + 1])
         show('CalW' .. i)
@@ -1622,7 +1622,7 @@ layout = function()
             local col = pos % 7
             local row = math.floor(pos / 7)
             local dx = (x0 + col * (cw + gap) + cw / 2) * scale
-            local dy = (y0 + hdrH + row * (ch + gap) + ch / 2) * scale + 10 - rnd(2 * scale)
+            local dy = (y0 + hdrH + row * (ch + gap) + ch / 2) * scale + 10 - rnd(7 * scale)
             local isToday = (d == today)
             local ax, ay = rnd(dx), rnd(dy)   -- ÊñáÂ≠óÈîöÁÇπÂèñÊï¥ÂêéÂÜçÁî®Êù•ÂØπ‰∏≠ÂøÉ
             local fs = rnd(8 * scale)
