@@ -1497,7 +1497,7 @@ layout = function()
     local prevX = margin + fixedW() - rnd(18 * scale) + rnd(20 * scale)
     -- keep both arrows together on the left; circle stays 4px from < ; only the > glyph is nudged right inside its circle
     local nextX = prevX + rnd(28 * scale)
-    local nextGlyphDX = rnd(2 * scale)
+    local nextGlyphDX = rnd(1 * scale)
     -- arrows: hide the unavailable side; active ones are soft round ghost buttons
     local arrowY = rnd(116 * scale)
     local arrowTY = arrowY + rnd(6 * scale)
