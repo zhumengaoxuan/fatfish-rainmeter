@@ -1434,7 +1434,7 @@ layout = function()
     show('FixedBg')
     setOpt('FixedTitle', 'Text', '常驻')
     setOpt('FixedTitle', 'X', fx + fw / 2)
-    setOpt('FixedTitle', 'Y', rnd(104 * scale) + rnd(12 * scale))
+    setOpt('FixedTitle', 'Y', rnd(104 * scale) + rnd(17 * scale))
     setOpt('FixedTitle', 'FontSize', rnd(11 * scale))
     setOpt('FixedTitle', 'StringAlign', 'CenterCenter')
     setOpt('FixedTitle', 'FontColor', C.text .. ',235')
@@ -1495,8 +1495,9 @@ layout = function()
     setOpt('AddText', 'X', w - rnd(44 * scale)); setOpt('AddText', 'Y', rnd(31 * scale)); setOpt('AddText', 'FontSize', rnd(15 * scale))
     -- 翻页箭头对称夹住时间列：左箭头贴时间列左缘，右箭头贴右缘，不再顶到窗口边
     local prevX = margin + fixedW() - rnd(18 * scale) + rnd(20 * scale)
-    -- keep both arrows together on the left; > sits 6px right of < (moved +1px again) so back/forward is at one spot
-    local nextX = prevX + rnd(30 * scale)
+    -- keep both arrows together on the left; circle stays 4px from < ; only the > glyph is nudged right inside its circle
+    local nextX = prevX + rnd(28 * scale)
+    local nextGlyphDX = rnd(2 * scale)
     -- arrows: hide the unavailable side; active ones are soft round ghost buttons
     local arrowY = rnd(116 * scale)
     local arrowTY = arrowY + rnd(6 * scale)
@@ -1507,7 +1508,7 @@ layout = function()
     local canPrev = page < PAGE_MAX
     local canNext = page > 0
     setOpt('PrevBtn', 'X', prevX); setOpt('PrevBtn', 'Y', arrowTY); setOpt('PrevBtn', 'FontSize', rnd(16 * scale))
-    setOpt('NextBtn', 'X', nextX); setOpt('NextBtn', 'Y', arrowTY); setOpt('NextBtn', 'FontSize', rnd(16 * scale))
+    setOpt('NextBtn', 'X', nextX + nextGlyphDX); setOpt('NextBtn', 'Y', arrowTY); setOpt('NextBtn', 'FontSize', rnd(16 * scale))
     setOpt('PrevBtn', 'FontColor', C.accent .. ',240')
     setOpt('NextBtn', 'FontColor', C.accent .. ',240')
     setOpt('PrevBg', 'X', prevX - arrowH); setOpt('PrevBg', 'Y', circleCY - arrowH)
