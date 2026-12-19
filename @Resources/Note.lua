@@ -1770,7 +1770,7 @@ layout = function()
     if zx + zw > w - rnd(28 * scale) then zx = w - rnd(28 * scale) - zw end
     local zy = rnd(58 * scale)
     setOpt('NewZone', 'X', zx); setOpt('NewZone', 'Y', zy)
-    setOpt('NewZone', 'Shape', 'Rectangle 0,0,' .. zw .. ',' .. rnd(40 * scale) .. ',8 | Fill Color ' .. C.accent .. ',38 | StrokeWidth 2 | Stroke Color ' .. C.accent .. ',110 | StrokeDashes 4,2.5')
+    setOpt('NewZone', 'Shape', 'Rectangle 0,0,' .. zw .. ',' .. rnd(40 * scale) .. ',8 | Fill Color ' .. C.accent .. ',38 | StrokeWidth 2 | Stroke Color ' .. C.accent .. ',110 | StrokeDashes 2.5,2')
     setOpt('NewZoneText', 'X', zx + zw / 2); setOpt('NewZoneText', 'Y', zy + rnd(20 * scale))
     setOpt('NewZoneHint', 'X', w / 2); setOpt('NewZoneHint', 'Y', zy + rnd(25 * scale)); setOpt('NewZoneHint', 'FontSize', rnd(7 * scale))
     setOpt('NewZoneText', 'FontSize', rnd(10 * scale))
@@ -3679,7 +3679,7 @@ function newZoneReset()
     local strokeA = dim and 25 or 110
     local fillA = dim and 10 or 38
     local textA = dim and 90 or 255
-    setOpt('NewZone', 'Shape', 'Rectangle 0,0,' .. lastZone.w .. ',' .. lastZone.h .. ',8 | Fill Color ' .. C.accent .. ',' .. fillA .. ' | StrokeWidth 2 | Stroke Color ' .. C.accent .. ',' .. strokeA .. ' | StrokeDashes 4,2.5')
+    setOpt('NewZone', 'Shape', 'Rectangle 0,0,' .. lastZone.w .. ',' .. lastZone.h .. ',8 | Fill Color ' .. C.accent .. ',' .. fillA .. ' | StrokeWidth 2 | Stroke Color ' .. C.accent .. ',' .. strokeA .. ' | StrokeDashes 2.5,2')
     setOpt('NewZoneText', 'Text', 'ÍÏ³öÐÂ±ãÇ©')
     setOpt('NewZoneText', 'FontColor', C.accent .. ',' .. textA)
     SKIN:Bang('!UpdateMeter', 'NewZone')
@@ -3864,11 +3864,11 @@ function favDimTop(on)
         setOpt('NewZoneText', 'FontColor', C.accent .. ',90')
         setOpt('NewZoneHint', 'FontColor', '' .. C.text .. ',50')
         setOpt('FavBtn', 'FontColor', C.accent .. ',110')
-        setOpt('NewZone', 'Shape', 'Rectangle 0,0,' .. (lastZone and lastZone.w or 178) .. ',' .. (lastZone and lastZone.h or 44) .. ',8 | Fill Color ' .. C.accent .. ',10 | StrokeWidth 2 | Stroke Color ' .. C.accent .. ',25 | StrokeDashes 4,2.5')
+        setOpt('NewZone', 'Shape', 'Rectangle 0,0,' .. (lastZone and lastZone.w or 178) .. ',' .. (lastZone and lastZone.h or 44) .. ',8 | Fill Color ' .. C.accent .. ',10 | StrokeWidth 2 | Stroke Color ' .. C.accent .. ',25 | StrokeDashes 2.5,2')
     else
         setOpt('NewZoneText', 'FontColor', C.accent .. ',255')
         setOpt('NewZoneHint', 'FontColor', '' .. C.text .. ',110')
-        setOpt('NewZone', 'Shape', 'Rectangle 0,0,' .. (lastZone and lastZone.w or 178) .. ',' .. (lastZone and lastZone.h or 44) .. ',8 | Fill Color ' .. C.accent .. ',38 | StrokeWidth 2 | Stroke Color ' .. C.accent .. ',110 | StrokeDashes 4,2.5')
+        setOpt('NewZone', 'Shape', 'Rectangle 0,0,' .. (lastZone and lastZone.w or 178) .. ',' .. (lastZone and lastZone.h or 44) .. ',8 | Fill Color ' .. C.accent .. ',38 | StrokeWidth 2 | Stroke Color ' .. C.accent .. ',110 | StrokeDashes 2.5,2')
         setOpt('FavBtn', 'FontColor', C.accent .. ',255')
     end
     for _, n in ipairs({ 'NewZone', 'NewZoneText', 'NewZoneHint', 'FavBtn' }) do
