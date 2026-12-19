@@ -1409,6 +1409,31 @@ local function applyTheme()
     for i = 0, 5 do setOpt('ColWx' .. i, 'FontColor', '' .. C.text .. ',150') end
 end
 
+-- NewZone hover animation state (kept before layout so shape resets can zero the phase)
+local zoneHoverBits = { zone = false, text = false }
+local zoneAnimOn = false
+local zoneAnimOffset = 0
+local ZONE_ANIM_STEP = 0.096
+
+-- NewZone dashes: pick an integer number of ~9px cycles for the rounded-rect perimeter
+-- (5px dash / 4px gap), so the loop closes seamlessly when StrokeDashOffset animates.
+local function zoneDashSpec(w, h)
+    local R = 8
+    local P = 2 * (w - 2 * R) + 2 * (h - 2 * R) + 2 * math.pi * R
+    local N = math.max(1, math.floor(P / 9 + 0.5))
+    local L = P / N
+    local d = (5 / 9) * L / 2
+    local g = (4 / 9) * L / 2
+    return string.format('StrokeDashes %.3f,%.3f', d, g)
+end
+
+local function zoneDashPeriod(w, h)
+    local R = 8
+    local P = 2 * (w - 2 * R) + 2 * (h - 2 * R) + 2 * math.pi * R
+    local N = math.max(1, math.floor(P / 9 + 0.5))
+    return (P / N) / 2
+end
+
 layout = function()
     autoReset()
     local margin, cardW, gapX, header, gapY, bottom, ch = metrics()
@@ -1765,19 +1790,21 @@ layout = function()
     end
     -- 标题下的新建区
     local zw = rnd(160 * scale)
+    local zh = rnd(40 * scale)
     local calRight = rnd((28 + 7 * 22 + 6 * 2 + 12) * scale)
     local zx = math.max(calRight, rnd(w / 2 - zw / 2))
     if zx + zw > w - rnd(28 * scale) then zx = w - rnd(28 * scale) - zw end
     local zy = rnd(58 * scale)
     setOpt('NewZone', 'X', zx); setOpt('NewZone', 'Y', zy)
-    setOpt('NewZone', 'Shape', 'Rectangle 0,0,' .. zw .. ',' .. rnd(40 * scale) .. ',8 | Fill Color ' .. C.accent .. ',38 | StrokeWidth 2 | Stroke Color ' .. C.accent .. ',110 | StrokeDashes 2.5,2')
+    setOpt('NewZone', 'Shape', 'Rectangle 0,0,' .. zw .. ',' .. zh .. ',8 | Fill Color ' .. C.accent .. ',38 | StrokeWidth 2 | Stroke Color ' .. C.accent .. ',110 | ' .. zoneDashSpec(zw, zh))
+    zoneAnimOffset = 0
     setOpt('NewZoneText', 'X', zx + zw / 2); setOpt('NewZoneText', 'Y', zy + rnd(20 * scale))
     setOpt('NewZoneHint', 'X', w / 2); setOpt('NewZoneHint', 'Y', zy + rnd(25 * scale)); setOpt('NewZoneHint', 'FontSize', rnd(7 * scale))
     setOpt('NewZoneText', 'FontSize', rnd(10 * scale))
     setOpt('NewZoneText', 'FontWeight', 600)
     setOpt('NewZoneText', 'FontColor', C.accent .. ',255')
     hide('NewZoneHint')
-    lastZone = { x = zx, y = zy, w = zw, h = rnd(40 * scale) }
+    lastZone = { x = zx, y = zy, w = zw, h = zh }
     show('NewZone'); show('NewZoneText')
     -- 右栏两行（时钟下方，右对齐）
     -- 右栏定位由 marqueeApply 统一处理
@@ -3679,7 +3706,8 @@ function newZoneReset()
     local strokeA = dim and 25 or 110
     local fillA = dim and 10 or 38
     local textA = dim and 90 or 255
-    setOpt('NewZone', 'Shape', 'Rectangle 0,0,' .. lastZone.w .. ',' .. lastZone.h .. ',8 | Fill Color ' .. C.accent .. ',' .. fillA .. ' | StrokeWidth 2 | Stroke Color ' .. C.accent .. ',' .. strokeA .. ' | StrokeDashes 2.5,2')
+    setOpt('NewZone', 'Shape', 'Rectangle 0,0,' .. lastZone.w .. ',' .. lastZone.h .. ',8 | Fill Color ' .. C.accent .. ',' .. fillA .. ' | StrokeWidth 2 | Stroke Color ' .. C.accent .. ',' .. strokeA .. ' | ' .. zoneDashSpec(lastZone.w, lastZone.h))
+    zoneAnimOffset = 0
     setOpt('NewZoneText', 'Text', '拖出新便签')
     setOpt('NewZoneText', 'FontColor', C.accent .. ',' .. textA)
     SKIN:Bang('!UpdateMeter', 'NewZone')
@@ -3864,11 +3892,13 @@ function favDimTop(on)
         setOpt('NewZoneText', 'FontColor', C.accent .. ',90')
         setOpt('NewZoneHint', 'FontColor', '' .. C.text .. ',50')
         setOpt('FavBtn', 'FontColor', C.accent .. ',110')
-        setOpt('NewZone', 'Shape', 'Rectangle 0,0,' .. (lastZone and lastZone.w or 178) .. ',' .. (lastZone and lastZone.h or 44) .. ',8 | Fill Color ' .. C.accent .. ',10 | StrokeWidth 2 | Stroke Color ' .. C.accent .. ',25 | StrokeDashes 2.5,2')
+        setOpt('NewZone', 'Shape', 'Rectangle 0,0,' .. (lastZone and lastZone.w or 178) .. ',' .. (lastZone and lastZone.h or 44) .. ',8 | Fill Color ' .. C.accent .. ',10 | StrokeWidth 2 | Stroke Color ' .. C.accent .. ',25 | ' .. zoneDashSpec(lastZone and lastZone.w or 178, lastZone and lastZone.h or 44))
+        zoneAnimOffset = 0
     else
         setOpt('NewZoneText', 'FontColor', C.accent .. ',255')
         setOpt('NewZoneHint', 'FontColor', '' .. C.text .. ',110')
-        setOpt('NewZone', 'Shape', 'Rectangle 0,0,' .. (lastZone and lastZone.w or 178) .. ',' .. (lastZone and lastZone.h or 44) .. ',8 | Fill Color ' .. C.accent .. ',38 | StrokeWidth 2 | Stroke Color ' .. C.accent .. ',110 | StrokeDashes 2.5,2')
+        setOpt('NewZone', 'Shape', 'Rectangle 0,0,' .. (lastZone and lastZone.w or 178) .. ',' .. (lastZone and lastZone.h or 44) .. ',8 | Fill Color ' .. C.accent .. ',38 | StrokeWidth 2 | Stroke Color ' .. C.accent .. ',110 | ' .. zoneDashSpec(lastZone and lastZone.w or 178, lastZone and lastZone.h or 44))
+        zoneAnimOffset = 0
         setOpt('FavBtn', 'FontColor', C.accent .. ',255')
     end
     for _, n in ipairs({ 'NewZone', 'NewZoneText', 'NewZoneHint', 'FavBtn' }) do
@@ -4384,4 +4414,41 @@ function Initialize()
     loadsub('Note_Quick.lua')
     loadsub('Note_Picker.lua')
     buildThemeVars()   -- 生成颜色变量
+end
+
+
+-- ===== NewZone hover conveyor: only while pointer is over the zone/text =====
+-- StrokeDashOffset must be part of the Shape string for Rainmeter to rebuild the geometry.
+local function zoneAnimRender()
+    local m = SKIN:GetMeter('NewZone')
+    if not m then return end
+    local ok, sh = pcall(function() return m:GetOption('Shape') end)
+    if not ok or not sh or sh == '' then return end
+    sh = tostring(sh):gsub('%s*|%s*StrokeDashOffset%s+[%-%d%.]+', '')
+    setOpt('NewZone', 'Shape', sh .. ' | StrokeDashOffset ' .. string.format('%.4f', zoneAnimOffset))
+    SKIN:Bang('!UpdateMeter', 'NewZone')
+    SKIN:Bang('!Redraw')
+end
+
+function zoneHover(which, on)
+    which = tostring(which or '')
+    if which ~= 'zone' and which ~= 'text' then return end
+    on = (on == true or on == 'true' or on == '1')
+    if zoneHoverBits[which] == on then return end
+    zoneHoverBits[which] = on
+    zoneAnimOn = zoneHoverBits.zone or zoneHoverBits.text
+    if zoneAnimOn then zoneAnimRender() end
+end
+
+function Update()
+    if not zoneAnimOn then return end
+    local w = (lastZone and lastZone.w) or 160
+    local h = (lastZone and lastZone.h) or 40
+    local per = zoneDashPeriod(w, h)
+    -- positive StrokeDashOffset moves dashes backwards along the path; decrement + wrap
+    -- around one dash period to get a seamless clockwise conveyor.
+    zoneAnimOffset = zoneAnimOffset - ZONE_ANIM_STEP
+    if zoneAnimOffset < 0 then zoneAnimOffset = zoneAnimOffset + per end
+    if zoneAnimOffset >= per then zoneAnimOffset = zoneAnimOffset % per end
+    zoneAnimRender()
 end
