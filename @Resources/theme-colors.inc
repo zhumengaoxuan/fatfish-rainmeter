@@ -1,0 +1,34 @@
+[Variables]
+; FatFishNote unified palette — 星夜琥珀 · 柔光玻璃（青绿 / 暮紫 / 星海蓝 / 琥珀暖茶）
+FaceGrad=270 | 28,34,54,232;0 | 18,22,35,240;1
+FaceStroke=180 | 255,255,255,48;0 | 140,160,210,24;0.5 | 255,255,255,42;1
+FaceSolid=19,23,35,245
+FaceSolidStroke=140,160,210,55
+TextMain=244,246,251
+TextDim=184,196,220
+Accent=245,201,123
+AccentBlue=116,166,248
+ButtonBg=44,62,96
+CardBg=28,38,64
+CardBg2=38,52,86
+LineWhite=255,255,255
+PickerStroke=120,152,210
+PickerBg=22,27,44,248
+PickerHead=245,201,123
+; --- 卡片四套主题（1=鼠尾草青绿 2=暮色薰衣草 3=静谧星海蓝 4=琥珀暖茶橙）---
+Card1Bg=24,58,54,215
+Card1Stroke=94,196,168,85
+Card1Accent=94,196,168
+Card1Head=229,243,239,245
+Card2Bg=54,42,82,215
+Card2Stroke=179,150,245,85
+Card2Accent=179,150,245
+Card2Head=239,235,249,245
+Card3Bg=30,50,84,215
+Card3Stroke=116,166,248,90
+Card3Accent=116,166,248
+Card3Head=230,238,251,245
+Card4Bg=68,48,30,215
+Card4Stroke=242,185,110,90
+Card4Accent=242,185,110
+Card4Head=247,239,228,245
