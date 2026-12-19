@@ -1494,28 +1494,28 @@ layout = function()
     setOpt('AddBtn', 'X', w - rnd(61 * scale)); setOpt('AddBtn', 'Y', rnd(15 * scale)); hide('AddBtn'); hide('AddText')
     setOpt('AddText', 'X', w - rnd(44 * scale)); setOpt('AddText', 'Y', rnd(31 * scale)); setOpt('AddText', 'FontSize', rnd(15 * scale))
     -- 翻页箭头对称夹住时间列：左箭头贴时间列左缘，右箭头贴右缘，不再顶到窗口边
-    local tRight = margin + fixedW() + cols * cardW + (cols - 1) * gapX
     local prevX = margin + fixedW() - rnd(18 * scale) + rnd(20 * scale)
-    local nextX = tRight + rnd(18 * scale) - rnd(20 * scale)
-    local maxX = w - rnd(16 * scale)
-    if nextX > maxX then nextX = maxX end
-    -- arrows: hide the unavailable side; the remaining one is a soft round ghost button
+    -- keep both arrows together on the left; > sits 4px right of < so back/forward is at one spot
+    local nextX = prevX + rnd(28 * scale)
+    -- arrows: hide the unavailable side; active ones are soft round ghost buttons
     local arrowY = rnd(116 * scale)
+    local arrowTY = arrowY + rnd(1 * scale)
+    local circleCY = arrowY + rnd(2 * scale)
     local arrowD = rnd(24 * scale)
     local arrowH = rnd(12 * scale)
     local arrowR = rnd(12 * scale)
     local canPrev = page < PAGE_MAX
     local canNext = page > 0
-    setOpt('PrevBtn', 'X', prevX); setOpt('PrevBtn', 'Y', arrowY); setOpt('PrevBtn', 'FontSize', rnd(16 * scale))
-    setOpt('NextBtn', 'X', nextX); setOpt('NextBtn', 'Y', arrowY); setOpt('NextBtn', 'FontSize', rnd(16 * scale))
+    setOpt('PrevBtn', 'X', prevX); setOpt('PrevBtn', 'Y', arrowTY); setOpt('PrevBtn', 'FontSize', rnd(16 * scale))
+    setOpt('NextBtn', 'X', nextX); setOpt('NextBtn', 'Y', arrowTY); setOpt('NextBtn', 'FontSize', rnd(16 * scale))
     setOpt('PrevBtn', 'FontColor', C.accent .. ',240')
     setOpt('NextBtn', 'FontColor', C.accent .. ',240')
-    setOpt('PrevBg', 'X', prevX - arrowH); setOpt('PrevBg', 'Y', arrowY - arrowH)
-    setOpt('NextBg', 'X', nextX - arrowH); setOpt('NextBg', 'Y', arrowY - arrowH)
+    setOpt('PrevBg', 'X', prevX - arrowH); setOpt('PrevBg', 'Y', circleCY - arrowH)
+    setOpt('NextBg', 'X', nextX - arrowH); setOpt('NextBg', 'Y', circleCY - arrowH)
     setOpt('PrevBg', 'Shape', 'Rectangle 0,0,' .. arrowD .. ',' .. arrowD .. ',' .. arrowR .. ' | Fill Color ' .. C.accent .. ',18 | StrokeWidth 1 | Stroke Color ' .. C.accent .. ',80')
     setOpt('NextBg', 'Shape', 'Rectangle 0,0,' .. arrowD .. ',' .. arrowD .. ',' .. arrowR .. ' | Fill Color ' .. C.accent .. ',18 | StrokeWidth 1 | Stroke Color ' .. C.accent .. ',80')
-    setOpt('PrevHit', 'X', prevX - arrowH); setOpt('PrevHit', 'Y', arrowY - arrowH)
-    setOpt('NextHit', 'X', nextX - arrowH); setOpt('NextHit', 'Y', arrowY - arrowH)
+    setOpt('PrevHit', 'X', prevX - arrowH); setOpt('PrevHit', 'Y', circleCY - arrowH)
+    setOpt('NextHit', 'X', nextX - arrowH); setOpt('NextHit', 'Y', circleCY - arrowH)
     setOpt('PrevHit', 'Shape', 'Rectangle 0,0,' .. arrowD .. ',' .. arrowD .. ',' .. arrowR .. ' | Fill Color 0,0,0,1 | StrokeWidth 0')
     setOpt('NextHit', 'Shape', 'Rectangle 0,0,' .. arrowD .. ',' .. arrowD .. ',' .. arrowR .. ' | Fill Color 0,0,0,1 | StrokeWidth 0')
     if canPrev then show('PrevBg'); show('PrevBtn'); show('PrevHit') else hide('PrevBg'); hide('PrevBtn'); hide('PrevHit') end
