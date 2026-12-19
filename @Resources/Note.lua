@@ -1495,8 +1495,8 @@ layout = function()
     setOpt('AddText', 'X', w - rnd(44 * scale)); setOpt('AddText', 'Y', rnd(31 * scale)); setOpt('AddText', 'FontSize', rnd(15 * scale))
     -- 翻页箭头对称夹住时间列：左箭头贴时间列左缘，右箭头贴右缘，不再顶到窗口边
     local prevX = margin + fixedW() - rnd(18 * scale) + rnd(20 * scale)
-    -- keep both arrows together on the left; > sits 5px right of < (moved +1px) so back/forward is at one spot
-    local nextX = prevX + rnd(29 * scale)
+    -- keep both arrows together on the left; > sits 6px right of < (moved +1px again) so back/forward is at one spot
+    local nextX = prevX + rnd(30 * scale)
     -- arrows: hide the unavailable side; active ones are soft round ghost buttons
     local arrowY = rnd(116 * scale)
     local arrowTY = arrowY + rnd(6 * scale)
