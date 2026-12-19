@@ -1499,15 +1499,27 @@ layout = function()
     local nextX = tRight + rnd(18 * scale) - rnd(20 * scale)
     local maxX = w - rnd(16 * scale)
     if nextX > maxX then nextX = maxX end
-    setOpt('PrevBtn', 'X', prevX); setOpt('PrevBtn', 'Y', rnd(116 * scale)); setOpt('PrevBtn', 'FontSize', rnd(14 * scale))
-    setOpt('NextBtn', 'X', nextX); setOpt('NextBtn', 'Y', rnd(116 * scale)); setOpt('NextBtn', 'FontSize', rnd(14 * scale))
-    setOpt('PrevBtn', 'FontColor', page < PAGE_MAX and '' .. C.text .. ',230' or '' .. C.text .. ',102')
-    setOpt('NextBtn', 'FontColor', page > 0 and '' .. C.text .. ',230' or '' .. C.text .. ',102')
-    setOpt('PrevHit', 'X', prevX - rnd(12 * scale)); setOpt('PrevHit', 'Y', rnd(104 * scale))
-    setOpt('NextHit', 'X', nextX - rnd(12 * scale)); setOpt('NextHit', 'Y', rnd(104 * scale))
-    setOpt('PrevHit', 'Shape', 'Rectangle 0,0,' .. rnd(24 * scale) .. ',' .. rnd(24 * scale) .. ' | Fill Color 0,0,0,1 | StrokeWidth 0')
-    setOpt('NextHit', 'Shape', 'Rectangle 0,0,' .. rnd(24 * scale) .. ',' .. rnd(24 * scale) .. ' | Fill Color 0,0,0,1 | StrokeWidth 0')
-    show('PrevHit'); show('NextHit')
+    -- arrows: hide the unavailable side; the remaining one is a soft round ghost button
+    local arrowY = rnd(116 * scale)
+    local arrowD = rnd(24 * scale)
+    local arrowH = rnd(12 * scale)
+    local arrowR = rnd(12 * scale)
+    local canPrev = page < PAGE_MAX
+    local canNext = page > 0
+    setOpt('PrevBtn', 'X', prevX); setOpt('PrevBtn', 'Y', arrowY); setOpt('PrevBtn', 'FontSize', rnd(16 * scale))
+    setOpt('NextBtn', 'X', nextX); setOpt('NextBtn', 'Y', arrowY); setOpt('NextBtn', 'FontSize', rnd(16 * scale))
+    setOpt('PrevBtn', 'FontColor', C.accent .. ',240')
+    setOpt('NextBtn', 'FontColor', C.accent .. ',240')
+    setOpt('PrevBg', 'X', prevX - arrowH); setOpt('PrevBg', 'Y', arrowY - arrowH)
+    setOpt('NextBg', 'X', nextX - arrowH); setOpt('NextBg', 'Y', arrowY - arrowH)
+    setOpt('PrevBg', 'Shape', 'Rectangle 0,0,' .. arrowD .. ',' .. arrowD .. ',' .. arrowR .. ' | Fill Color ' .. C.accent .. ',18 | StrokeWidth 1 | Stroke Color ' .. C.accent .. ',80')
+    setOpt('NextBg', 'Shape', 'Rectangle 0,0,' .. arrowD .. ',' .. arrowD .. ',' .. arrowR .. ' | Fill Color ' .. C.accent .. ',18 | StrokeWidth 1 | Stroke Color ' .. C.accent .. ',80')
+    setOpt('PrevHit', 'X', prevX - arrowH); setOpt('PrevHit', 'Y', arrowY - arrowH)
+    setOpt('NextHit', 'X', nextX - arrowH); setOpt('NextHit', 'Y', arrowY - arrowH)
+    setOpt('PrevHit', 'Shape', 'Rectangle 0,0,' .. arrowD .. ',' .. arrowD .. ',' .. arrowR .. ' | Fill Color 0,0,0,1 | StrokeWidth 0')
+    setOpt('NextHit', 'Shape', 'Rectangle 0,0,' .. arrowD .. ',' .. arrowD .. ',' .. arrowR .. ' | Fill Color 0,0,0,1 | StrokeWidth 0')
+    if canPrev then show('PrevBg'); show('PrevBtn'); show('PrevHit') else hide('PrevBg'); hide('PrevBtn'); hide('PrevHit') end
+    if canNext then show('NextBg'); show('NextBtn'); show('NextHit') else hide('NextBg'); hide('NextBtn'); hide('NextHit') end
     setOpt('TopDivider', 'Shape', 'Rectangle 0,0,' .. (w - 2 * margin) .. ',1 | Fill Color 255,255,255,18 | StrokeWidth 0')
     setOpt('TopDivider', 'X', margin); setOpt('TopDivider', 'Y', rnd(104 * scale))
     show('TopDivider')
@@ -1572,7 +1584,7 @@ layout = function()
     local names = { 'Ò»', '¶þ', 'Èý', 'ËÄ', 'Îå', 'Áù', 'ÈÕ' }
     for i = 0, 6 do
         setOpt('CalW' .. i, 'X', rnd((x0 + i * (cw + gap) + cw / 2) * scale))
-        setOpt('CalW' .. i, 'Y', rnd((y0 + hdrH / 2) * scale) + 5)
+        setOpt('CalW' .. i, 'Y', rnd((y0 + hdrH / 2) * scale) + 5 - rnd(2 * scale))
         setOpt('CalW' .. i, 'FontSize', rnd(8 * scale))
         setOpt('CalW' .. i, 'Text', names[i + 1])
         show('CalW' .. i)
@@ -1584,7 +1596,7 @@ layout = function()
             local col = pos % 7
             local row = math.floor(pos / 7)
             local dx = (x0 + col * (cw + gap) + cw / 2) * scale
-            local dy = (y0 + hdrH + row * (ch + gap) + ch / 2) * scale + 10
+            local dy = (y0 + hdrH + row * (ch + gap) + ch / 2) * scale + 10 - rnd(2 * scale)
             local isToday = (d == today)
             local ax, ay = rnd(dx), rnd(dy)   -- æ–‡å­—é”šç‚¹å–æ•´åŽå†ç”¨æ¥å¯¹ä¸­å¿ƒ
             local fs = rnd(8 * scale)
@@ -1943,6 +1955,20 @@ end
 function pageNext()
     if boardLocked() then return end
     if page > 0 then page = page - 1; writeAll(); layout(); autoGen() end
+end
+
+function pageArrowHover(which, on)
+    local isPrev = which == 'prev'
+    local active = isPrev and page < PAGE_MAX or ((not isPrev) and page > 0)
+    if not active then return end
+    local bg = isPrev and 'PrevBg' or 'NextBg'
+    local btn = isPrev and 'PrevBtn' or 'NextBtn'
+    local d = rnd(24 * scale); local r = rnd(12 * scale)
+    local fillA = on and 46 or 18
+    local strokeA = on and 190 or 80
+    setOpt(bg, 'Shape', 'Rectangle 0,0,' .. d .. ',' .. d .. ',' .. r .. ' | Fill Color ' .. C.accent .. ',' .. fillA .. ' | StrokeWidth 1 | Stroke Color ' .. C.accent .. ',' .. strokeA)
+    setOpt(btn, 'FontColor', C.accent .. ',' .. (on and 255 or 240))
+    SKIN:Bang('!UpdateMeter', bg); SKIN:Bang('!UpdateMeter', btn); SKIN:Bang('!Redraw')
 end
 
 function setTheme(n)
