@@ -1495,8 +1495,8 @@ layout = function()
     setOpt('AddText', 'X', w - rnd(44 * scale)); setOpt('AddText', 'Y', rnd(31 * scale)); setOpt('AddText', 'FontSize', rnd(15 * scale))
     -- 翻页箭头对称夹住时间列：左箭头贴时间列左缘，右箭头贴右缘，不再顶到窗口边
     local prevX = margin + fixedW() - rnd(18 * scale) + rnd(20 * scale)
-    -- keep both arrows together on the left; > sits 4px right of < so back/forward is at one spot
-    local nextX = prevX + rnd(28 * scale)
+    -- keep both arrows together on the left; > sits 5px right of < (moved +1px) so back/forward is at one spot
+    local nextX = prevX + rnd(29 * scale)
     -- arrows: hide the unavailable side; active ones are soft round ghost buttons
     local arrowY = rnd(116 * scale)
     local arrowTY = arrowY + rnd(6 * scale)
@@ -1756,7 +1756,7 @@ layout = function()
     end
     setOpt('Hint', 'X', w / 2); setOpt('Hint', 'Y', h - rnd(14 * scale)); setOpt('Hint', 'FontSize', rnd(8 * scale))
     -- ＋ 按钮状态：30 张满 / 历史页 禁用
-    if count >= MAXN or page > 0 then
+    if count >= MAXN then
         setOpt('AddBtn', 'Shape', 'Ellipse ' .. rnd(17 * scale) .. ',' .. rnd(17 * scale) .. ',' .. rnd(17 * scale) .. ' | Fill Color 110,110,120,30 | StrokeWidth 1 | Stroke Color 150,150,160,90')
         setOpt('AddText', 'FontColor', '120,120,130,140')
     else
@@ -1777,7 +1777,7 @@ layout = function()
     setOpt('NewZoneText', 'FontColor', C.accent .. ',255')
     hide('NewZoneHint')
     lastZone = { x = zx, y = zy, w = zw, h = rnd(40 * scale) }
-    if page == 0 then show('NewZone'); show('NewZoneText') else hide('NewZone'); hide('NewZoneText') end
+    show('NewZone'); show('NewZoneText')
     -- 右栏两行（时钟下方，右对齐）
     -- 右栏定位由 marqueeApply 统一处理
     ring()
@@ -1879,7 +1879,7 @@ function boot()
     if not io.open(imgDir() .. 'list.txt', 'rb') then imgScan() end
 end
 
-local function canEdit() return page == 0 end
+local function canEdit() return true end -- history pages are fully editable; boardLocked() still guards drag/page/scale
 
 function add()
     if count >= MAXN or not canEdit() then return end
@@ -2060,7 +2060,7 @@ function beginNewDrag(mname, mx, my)
         hideGhost(); hide('DropHint'); newZoneReset()
     end
     if boardLocked() then return end
-    if page > 0 then return end
+    if count >= MAXN then return end
     lastDragX, lastDragY = nil, nil
     NEW_DRAG = true
     local m = SKIN:GetMeter(tostring(mname))
