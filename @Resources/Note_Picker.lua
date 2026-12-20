@@ -10,6 +10,7 @@ end
 function pickResultPath() return resDir() .. 'imgpick_result.txt' end
 
 function pickImgStart(i)
+    if cardClicksLocked and cardClicksLocked() then return end
     i = tonumber(i)
     if not i or not notes[i] then return end
     -- 已经为这张便签打开了选择器：右键同一张 = 关闭

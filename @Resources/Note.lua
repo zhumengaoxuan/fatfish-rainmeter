@@ -231,6 +231,7 @@ local editIdx = -1
 local editMode = 0
 local dragIdx = -1
 local dragTo = 1
+local dragRawRow = nil
 local grabDX, grabDY = 0, 0
 local ghostX, ghostY = 0, 0
 local pending = false
@@ -725,6 +726,7 @@ function fixedBarClick(mx, my)
 end
 
 function fixedClick(my)
+    if cardClicksLocked() then return end
     if favIsOpen() then return end
     my = tonumber(my) or 0
     local maxS = fixedMaxScroll()
@@ -1043,6 +1045,7 @@ function swMetersExist()
 end
 
 function hoverCard(m)
+    if cardClicksLocked() then return end
     if boardLocked() then return end
     if favIsOpen() then return end
     -- 正在拖某张便签时，其它卡片的悬浮一律不响应（否则会残留选中框/色板，卡片还会闪一下）
@@ -1058,6 +1061,7 @@ end
 autoReset = nil
 
 function leaveCard(mx, my)
+    if cardClicksLocked() then return end
     autoReset()
     if boardLocked() then return end
     if (dragIdx and dragIdx >= 1) or NEW_DRAG then return end
@@ -1081,6 +1085,7 @@ function swatchClick(k)
 end
 
 function cycleTheme(i)
+    if cardClicksLocked() then return end
     i = tonumber(i)
     if not i or not notes[i] then return end
     local cur = clamp(tonumber(notes[i].theme) or 1, 1, 4)
@@ -1937,6 +1942,7 @@ function add()
 end
 
 function del(i)
+    if cardClicksLocked() then return end
     i = tonumber(i) or sel
     if not canEdit() then return end
     if i < 1 or i > count then return end
@@ -2038,10 +2044,112 @@ function noteAccentColor(n, fallbackCol)
     end
     return fallbackCol or C.accentBlue
 end
+-- ===== unified drop model (2026-12-21) =====
+-- Date-column drops use an insertion position instead of swapping cards:
+--   upper half of a target card -> insert before it
+--   lower half of a target card -> insert after it (new row when it is the last)
+--   empty/new row -> put it on that row
+-- Insertion is visualised with a thin accent line between rows (DropHint),
+-- not a full-card highlight.
+CARD_LOCK_UNTIL = 0
+function lockCardClicks(sec)
+    local ok, t = pcall(os.clock)
+    if not ok then return end
+    local u = t + (tonumber(sec) or 0.4)
+    if u > CARD_LOCK_UNTIL then CARD_LOCK_UNTIL = u end
+end
+function cardClicksLocked()
+    local ok, t = pcall(os.clock)
+    if ok and t < CARD_LOCK_UNTIL then return true end
+    if NEW_DRAG then return true end
+    if dragIdx and dragIdx >= 1 then return true end
+    if COPY and COPY.idx then return true end
+    if FAVUI and (FAVUI.drag or FAVUI.favCopy) then return true end
+    return false
+end
+function sourceSlotOf(i)
+    local n = notes[i]
+    if not n then return nil end
+    if n.pin then
+        local k = 0
+        for idx = 1, count do
+            if notes[idx] and notes[idx].pin then
+                k = k + 1
+                if idx == i then return 'fixed', k end
+            end
+        end
+        return 'fixed', k
+    end
+    for cc = 1, cols do
+        for rr, idx in ipairs(colLists[cc] or {}) do
+            if idx == i then return 'date', cc, rr end
+        end
+    end
+    return nil
+end
+function sourceIsTargetSlot(i, c, r, fixedSlot)
+    local kind, a, b = sourceSlotOf(i)
+    if kind == 'fixed' then return fixedSlot ~= nil and fixedSlot == a end
+    if kind == 'date' then return c ~= nil and r ~= nil and c == a and r == b end
+    return false
+end
+function targetHasCard(c, r)
+    local list = colLists[c]
+    return list ~= nil and list[r] ~= nil
+end
+function insertRowAt(c, r, y)
+    if not c or not r then return r end
+    if not targetHasCard(c, r) then return r end
+    local _, _, _, header, gapY = metrics()
+    local top = header + (r - 1) * pitch
+    local mid = top + (pitch - gapY) / 2
+    if (tonumber(y) or 0) >= mid then return r + 1 end
+    return r
+end
+function showInsertHint(c, ir, cardW, n, fallbackCol)
+    local col = noteAccentColor(n, fallbackCol)
+    local margin, cw, gapX, header, gapY = metrics()
+    local x = margin + fixedW() + (c - 1) * (cw + gapX)
+    local top = header + (ir - 1) * pitch
+    local y = top - gapY / 2 - 1.5
+    setOpt('DropHint', 'Shape', 'Rectangle 0,0,' .. cardW .. ',3,1.5 | Fill Color ' .. col .. ',240 | StrokeWidth 0')
+    setOpt('DropHint', 'Shape2', 'Rectangle -4,-2,' .. (cardW + 8) .. ',7,3.5 | Fill Color ' .. col .. ',55 | StrokeWidth 0')
+    setOpt('DropHint', 'X', rnd(x)); setOpt('DropHint', 'Y', rnd(y))
+    SKIN:Bang('!UpdateMeter', 'DropHint')
+    show('DropHint')
+end
+
+function moveNoteToDate(from, c, insRow, rawRow)
+    local src = notes[from]
+    if not src or not c then return end
+    local d = colDate(c)
+    local kind, sc, sr = sourceSlotOf(from)
+    local effRow = tonumber(insRow) or 1
+    if kind == 'date' and sc == c and rawRow and sr and sr < rawRow then
+        effRow = effRow - 1
+    end
+    src.pin = nil
+    src.date = d
+    local t = table.remove(notes, from)
+    count = #notes
+    local same = {}
+    for idx = 1, #notes do
+        if notes[idx].date == d then same[#same + 1] = idx end
+    end
+    local pos
+    if effRow >= 1 and effRow <= #same then pos = same[effRow]
+    elseif #same == 0 then pos = #notes + 1
+    else pos = same[#same] + 1 end
+    table.insert(notes, pos, t)
+    count = #notes
+    sel = pos
+end
+
 function showDropHint(hx, hy, cardW, n, fallbackCol)
     local col = noteAccentColor(n, fallbackCol)
     setOpt('DropHint', 'Shape', 'Rectangle 0,0,' .. cardW .. ',' .. cardH .. ',' .. rnd(12 * scale)
         .. ' | Fill Color ' .. col .. ',30 | StrokeWidth 2 | Stroke Color ' .. col .. ',200')
+    setOpt('DropHint', 'Shape2', '')
     setOpt('DropHint', 'X', hx); setOpt('DropHint', 'Y', hy)
     SKIN:Bang('!UpdateMeter', 'DropHint')
     show('DropHint')
@@ -2100,6 +2208,7 @@ local function insertAt(date, row, note)
 end
 
 function beginNewDrag(mname, mx, my)
+    if cardClicksLocked() then return end
     if FAVUI and FAVUI.drag then
         FAVUI.drag = nil
         hideGhost(); hide('DropHint'); newZoneReset()
@@ -2120,6 +2229,7 @@ function beginNewDrag(mname, mx, my)
     dragIdx = -1
 end
 function beginDrag(i, mname, mx, my)
+    if cardClicksLocked() then return end
     i = tonumber(i) or 0
     if i < 1 or i > #notes then dragIdx = -1; return end
     hintFixed = false
@@ -2292,6 +2402,7 @@ function drag(x, y)
             local ddx, ddy = x - downX, y - downY
             if math.sqrt(ddx * ddx + ddy * ddy) < 6 then return end
             pending = false
+            lockCardClicks(0.4)
             setOpt('GhostCard', 'Shape', 'Rectangle 0,0,' .. rnd(160 * scale) .. ',' .. rnd(40 * scale) .. ',' .. rnd(6 * scale) .. ' | Fill Color 40,36,70,210 | StrokeWidth 1 | Stroke Color ' .. C.accentBlue .. ',170')
             setOpt('GhostName', 'Text', '新便签')
             hide('GhostText')
@@ -2319,11 +2430,11 @@ function drag(x, y)
         if not boardYOk(y) then ok = false; c, r = nil, nil end
         if ok and c and r then
             local _, cardW = metrics()
-            local hx, hy = slotPos(r, c)
-            showDropHint(hx, hy, cardW, nil, (THEMES[1] and THEMES[1].accent) or C.accentBlue)
+            local ir = insertRowAt(c, r, y)
+            showInsertHint(c, ir, cardW, nil, (THEMES[1] and THEMES[1].accent) or C.accentBlue)
             hintValid = true
             dragCol = c
-            dragRow = r
+            dragRow = ir
         else
             hide('DropHint')
             hintValid = false
@@ -2346,6 +2457,8 @@ function drag(x, y)
         local dx, dy = x - downX, y - downY
         if math.sqrt(dx * dx + dy * dy) < 6 then return end
         pending = false
+        lockCardClicks(0.4)
+        hoverIdx = -1; refreshDel(); hide('SelRing')
         hideCard(dragIdx)
         showGhost(dragIdx)
     end
@@ -2355,6 +2468,7 @@ function drag(x, y)
         hintValid = true
         dragCol = nil
         dragTo = nil
+        dragRawRow = nil
         local margin, cardW, gapX, header = metrics()
         local fr = fixedSlotAt(y)
         hintFixedSlot = fr
@@ -2365,13 +2479,21 @@ function drag(x, y)
     end
     hintFixed = false
     local c, r, ok = targetCellSmart(x, y)
-    if ok then
-        dragTo = r
-        dragCol = c
-        local margin, cardW, gapX = metrics()
-        local hx, hy = slotPos(r, c)
-        showDropHint(hx, hy, cardW, notes[dragIdx])
-        hintValid = true
+    if ok and c and r then
+        dragRawRow = r
+        if sourceIsTargetSlot(dragIdx, c, r, nil) then
+            -- hovering its own slot: not an insertion target
+            dragCol = nil; dragTo = nil
+            hide('DropHint')
+            hintValid = false
+        else
+            local _, cardW = metrics()
+            local ir = insertRowAt(c, r, y)
+            showInsertHint(c, ir, cardW, notes[dragIdx])
+            dragCol = c
+            dragTo = ir
+            hintValid = true
+        end
     else
         hide('DropHint')
         hintValid = false
@@ -2461,7 +2583,7 @@ function drop(mx, my)
     -- tiny jitter left lastDragX/Y set and went into fixedHit() with a stale hintFixedSlot (default 1),
     -- which swapped a lower pinned card with the first one on alternating clicks.
     if dragIdx and dragIdx >= 1 and pending then
-        dragIdx = -1; pending = false; dragCol = nil; dragTo = nil; dragRow = nil
+        dragIdx = -1; pending = false; dragCol = nil; dragTo = nil; dragRow = nil; dragRawRow = nil
         hintFixed = false; hintValid = false
         lastDragX, lastDragY = nil, nil
         hideGhost(); hide('DropHint')
@@ -2563,6 +2685,7 @@ function drop(mx, my)
         layout()
         -- 新日期列出现后，按配置页规则补齐自动便签
         if ok then autoGen(); layout() end
+        if ok then lockCardClicks(0.4) end
         return
     end
     if scaling then
@@ -2585,38 +2708,14 @@ function drop(mx, my)
         sel = nil
         hintFixed = false
         writeAll()
-    elseif wasDragging and notes[from].pin and hintValid and dragCol and dragCol >= 1 then
-        -- 从固定区拖回时间轴：取消固定并落到那一天
-        notes[from].pin = nil
-        notes[from].date = colDate(dragCol)
-        sel = from
-        writeAll()
-    elseif wasDragging and hintValid and dragCol and dragCol >= 1 then
-        local list = colLists[dragCol] or {}
-        local pos = dragTo
-        -- 先看 from 自己在哪一格：落点等于起点就什么都不做。
-        -- 否则 list[pos] == from 会掉进下面的 else 被「移到末尾」，表现成和下面那张换位。
-        local fc, fr = nil, nil
-        for cc2 = 1, cols do
-            for rr2, idx2 in ipairs(colLists[cc2] or {}) do
-                if idx2 == from then fc, fr = cc2, rr2 end
-            end
-        end
-        if fc and dragCol == fc and pos == fr then
-            -- 原地：不动
-        elseif list[pos] and list[pos] ~= from then
-            -- 交换两张的内容（含日期与来源）
-            local a, b = notes[from], notes[list[pos]]
-            notes[from], notes[list[pos]] = b, a
-            sel = list[pos]
+    elseif wasDragging and hintValid and dragCol and dragCol >= 1 and dragTo and dragRawRow then
+        -- unified move: drop before/after the target card by upper/lower half (no swap)
+        if sourceIsTargetSlot(from, dragCol, dragRawRow, nil) then
+            -- originally on its own slot: no-op
         else
-            notes[from].date = colDate(dragCol)
-            local t = table.remove(notes, from)
-            table.insert(notes, #notes + 1, t)
-            count = #notes
-            sel = count
+            moveNoteToDate(from, dragCol, dragTo, dragRawRow)
+            writeAll()
         end
-        writeAll()
     end
     -- an auto note dragged off its date counts as deleting it: suppress that date
     for _, s in ipairs(snap) do
@@ -2628,7 +2727,8 @@ function drop(mx, my)
     end
     hideGhost()
     setOpt('NewZoneText', 'Text', '拖出新便签')
-    dragIdx = -1; pending = false; dragCol = nil; hintFixed = false
+    dragIdx = -1; pending = false; dragCol = nil; dragRawRow = nil; hintFixed = false
+    lockCardClicks(0.4)
     writeAll()
     layout()
     -- 拖动已有便签到新日期后，同样为新日期补齐自动便签
@@ -2718,6 +2818,7 @@ locate = function(i)
 end
 
 function edit(i)
+    if cardClicksLocked() then return end
     i = tonumber(i) or sel
     if not canEdit() then return end
     if i < 1 or i > count then return end
@@ -2736,6 +2837,7 @@ function edit(i)
 end
 
 function rename(i)
+    if cardClicksLocked() then return end
     i = tonumber(i) or sel
     if not canEdit() then return end
     if i < 1 or i > count then return end
@@ -3762,6 +3864,7 @@ function favZonePaint(active)
 end
 
 function favDragStart(i)
+    if cardClicksLocked() then return end
     if not favOpen then return end
     i = tonumber(i) or 0
     local r = FAVUI.rect[i]
@@ -3800,7 +3903,7 @@ function dragFav(x, y)
         FAVUI.visited = true
     end
     local dx, dy = x - FAVUI.originX, y - FAVUI.originY
-    if math.sqrt(dx * dx + dy * dy) > 8 then FAVUI.moved = true end
+    if math.sqrt(dx * dx + dy * dy) > 8 then FAVUI.moved = true; lockCardClicks(0.4) end
     -- 预览框固定贴在指针右下，位置只由指针决定，不受历史状态影响
     local r0 = FAVUI.rect[FAVUI.drag]
     local gw = r0 and r0.w or rnd(240 * scale)
@@ -3840,18 +3943,20 @@ function dragFav(x, y)
         SKIN:Bang('!UpdateMeter', 'GhostText')
         SKIN:Bang('!Redraw')
         FAVUI.dropCol = nil
+        FAVUI.dropRow = nil
         return
     end
     local c, r, ok = targetCellSmart(ex, y)
     if ok and c and c >= 1 then
-        -- 和拖便签一致：高亮目标格，而不是整列
         local _, cardW = metrics()
-        local hx, hy = slotPos(r, c)
-        showDropHint(hx, hy, cardW, { theme = FAVUI.dragTheme })
+        local ir = insertRowAt(c, r, y)
+        showInsertHint(c, ir, cardW, { theme = FAVUI.dragTheme })
         FAVUI.dropCol = c
+        FAVUI.dropRow = ir
     else
         hide('DropHint')
         FAVUI.dropCol = nil
+        FAVUI.dropRow = nil
     end
     setOpt('GhostCard', 'X', gx); setOpt('GhostCard', 'Y', gy)
     setOpt('GhostName', 'X', gx + rnd(14 * scale)); setOpt('GhostName', 'Y', gy + rnd(8 * scale))
@@ -3887,6 +3992,7 @@ function favDrop(x, y)
         return
     end
     if not list[idx] then favRender(); return end
+    lockCardClicks(0.4)
     if x and y and favZoneHit(x, y) then
         favDelete(idx)                    -- 写回收记录后删除
     elseif x and y and fixedHit(x, y) then
@@ -3904,7 +4010,7 @@ function favDrop(x, y)
         local ex = favEdgeX(x or 0)
         local c, r, ok = targetCellSmart(ex, y or 0)
         if ok and c and c >= 1 then
-            favRestore(idx, colDate(c), r)   -- 落到目标列的那一格
+            favRestore(idx, colDate(c), insertRowAt(c, r, y or 0))
         end
     end
     FAVUI.dropping = nil
@@ -3963,6 +4069,7 @@ end
 COPY = { idx = nil, pending = false, moved = false, x = 0, y = 0 }
 
 function beginCopy(i, mname, mx, my)
+    if cardClicksLocked() then return end
     if boardLocked() then return end
     i = tonumber(i); mx = tonumber(mx) or 0; my = tonumber(my) or 0
     if not i or i < 1 or i > count or not notes[i] then return end
@@ -3984,34 +4091,6 @@ function beginCopy(i, mname, mx, my)
     COPY.shown = false
 end
 
-local function copySourceSlot(i)
-    local n = notes[i]
-    if not n then return nil end
-    if n.pin then
-        local k = 0
-        for idx = 1, count do
-            if notes[idx] and notes[idx].pin then
-                k = k + 1
-                if idx == i then return 'fixed', k end
-            end
-        end
-        return 'fixed', k
-    end
-    for cc = 1, cols do
-        for rr, idx in ipairs(colLists[cc] or {}) do
-            if idx == i then return 'date', cc, rr end
-        end
-    end
-    return nil
-end
-
-local function copySourceIsTarget(i, c, r, fixedSlot)
-    local kind, a, b = copySourceSlot(i)
-    if kind == 'fixed' then return fixedSlot ~= nil and fixedSlot == a end
-    if kind == 'date' then return c ~= nil and r ~= nil and c == a and r == b end
-    return false
-end
-
 function dragCopy(x, y)
     if not COPY.idx then return end
     local dx, dy = x - COPY.sx, y - COPY.sy
@@ -4021,6 +4100,8 @@ function dragCopy(x, y)
     if COPY.pending and math.sqrt(dx * dx + dy * dy) < minPx then return end
     COPY.pending = false
     COPY.moved = true
+    lockCardClicks(0.4)
+    hoverIdx = -1; refreshDel(); hide('SelRing')
     local n = notes[COPY.idx]
     if not n then return end
     -- 和左键拖拽同一套幽灵卡：ini 默认尺寸、同一套抓取偏移与板内边界夹取
@@ -4035,7 +4116,7 @@ function dragCopy(x, y)
     if fixedHit(x, y) then
         local margin, cardW, gapX, header = metrics()
         local fr = fixedSlotAt(y)
-        if copySourceIsTarget(COPY.idx, nil, nil, fr) then
+        if sourceIsTargetSlot(COPY.idx, nil, nil, fr) then
             COPY.fixedSlot = nil; COPY.col, COPY.row = nil, nil
             hide('DropHint')
             SKIN:Bang('!Redraw')
@@ -4051,11 +4132,11 @@ function dragCopy(x, y)
     end
     COPY.fixedSlot = nil
     local c, r, ok = targetCellSmart(x, y)
-    if ok and c and c >= 1 and not copySourceIsTarget(COPY.idx, c, r, nil) then
-        local margin, cardW = metrics()
-        local hx, hy = slotPos(r, c)
-        showDropHint(hx, hy, cardW, n)
-        COPY.col, COPY.row = c, r
+    if ok and c and c >= 1 and not sourceIsTargetSlot(COPY.idx, c, r, nil) then
+        local _, cardW = metrics()
+        local ir = insertRowAt(c, r, y)
+        showInsertHint(c, ir, cardW, n)
+        COPY.col, COPY.row = c, ir
     else
         hide('DropHint')
         COPY.col, COPY.row = nil, nil
@@ -4087,10 +4168,11 @@ function dropCopy(x, y)
     end
     local src = notes[i]
     if not src then layout(); return end
+    lockCardClicks(0.4)
     -- 拖进常驻区：复制体直接 pin 到常驻区
     if fixedHit(x, y) then
         local fr = fixedSlotAt(y)
-        if copySourceIsTarget(i, nil, nil, fr) then
+        if sourceIsTargetSlot(i, nil, nil, fr) then
             -- dropped back onto its own pinned slot: cancel, do not duplicate
             SKIN:Bang('!UpdateMeter', '*')
             SKIN:Bang('!Redraw')
@@ -4104,11 +4186,12 @@ function dropCopy(x, y)
     end
     c, r, ok = targetCellSmart(x, y)
     if ok and c and c >= 1 then
-        if copySourceIsTarget(i, c, r, nil) then
+        if sourceIsTargetSlot(i, c, r, nil) then
             -- short right-drag released on the source card: do nothing
         else
             local d = colDate(c)
-            insertAt(d, math.max(1, r or 1), { date = d, name = src.name, text = src.text, src = 'user', theme = src.theme, img = src.img })
+            local ir = insertRowAt(c, r, y)
+            insertAt(d, math.max(1, ir or 1), { date = d, name = src.name, text = src.text, src = 'user', theme = src.theme, img = src.img })
             writeAll()
             layout()
             autoGen()
@@ -4122,6 +4205,7 @@ end
 
 -- ===== 右键拖动收藏条目：复制到板子，收藏保留 =====
 function beginFavCopy(i)
+    if cardClicksLocked() then return end
     if not favOpen then return end
     local n = tonumber(i) or 0
     local list = favLoad()
@@ -4144,6 +4228,7 @@ function dragFavCopy(x, y)
         if math.sqrt((x - st.sx) ^ 2 + (y - st.sy) ^ 2) < 6 then return end
         st.pending = false
         st.moved = true
+        lockCardClicks(0.4)
     end
     local list = favLoad()
     local it = list[st.idx]
@@ -4158,9 +4243,9 @@ function dragFavCopy(x, y)
     local c, r, ok = targetCellSmart(x, y)
     if ok and c and c >= 1 then
         local _, cardW = metrics()
-        local hx, hy = slotPos(r, c)
-        showDropHint(hx, hy, cardW, it)
-        FAVUI.favCopy.col, FAVUI.favCopy.row = c, r
+        local ir = insertRowAt(c, r, y)
+        showInsertHint(c, ir, cardW, it)
+        FAVUI.favCopy.col, FAVUI.favCopy.row = c, ir
     else
         hide('DropHint')
         FAVUI.favCopy.col, FAVUI.favCopy.row = nil, nil
@@ -4179,6 +4264,7 @@ function dropFavCopy(x, y)
     hideGhost()
     SKIN:Bang('!CommandMeasure', 'MeasureMouseR', 'Stop')
     if not moved then return end
+    lockCardClicks(0.4)
 
     -- 拖进新建区 = 删除该收藏
     if x and y and favZoneHit(x, y) then
@@ -4198,7 +4284,8 @@ function dropFavCopy(x, y)
         local it = list[idx]
         if it then
             local d = colDate(c)
-            insertAt(d, math.max(1, r or 1), {
+            local ir = insertRowAt(c, r, y or 0)
+            insertAt(d, math.max(1, ir or 1), {
                 date = d, name = it.name, text = it.text, src = 'user', theme = it.theme or 1,
             })
             writeAll()
