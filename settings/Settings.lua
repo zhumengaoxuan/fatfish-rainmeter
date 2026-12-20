@@ -154,6 +154,40 @@ local function paintTabs()
     end
 end
 
+-- Auto height: panel/footer follow the lowest visible content. The full 580px is
+-- used only when the rule table shows 7 rows; other tabs/modes shrink to fit.
+local function applyHeight()
+    local cb
+    if currentTab == 'weather' then
+        cb = 336
+    elseif currentTab == 'skland' then
+        cb = 384
+    else
+        local isTable = (panelMode == 'cycle' or panelMode == 'monthly')
+        if isTable then
+            local n = tonumber(SKIN:GetVariable('cycleInput')) or 2
+            n = math.max(1, math.min(7, n))
+            local rowBottom = 260 + (n - 1) * 28 + 26
+            cb = rowBottom + 10 + 32
+        elseif panelMode == 'interval' then
+            cb = 362
+        else
+            cb = 318
+        end
+    end
+    local fy = cb + 18
+    -- Footer texts are anchor-aligned: buttons CenterCenter at fy+18 with H=30 end at
+    -- fy+33; Status Center at fy+12 with H=18 ends at fy+21. Reserve 16px below the
+    -- buttons => panel bottom = fy + 49 (not fy + 66 from a naive Y+H box).
+    local h = math.max(fy + 49, 431)  -- Rainmeter refuses to shrink this skin below 431px; keep panel flush with the window
+    setOpt('PanelBg', 'H', h)
+    setOpt('Panel', 'Shape', 'Rectangle 0,0,460,' .. h .. ',16 | Fill LinearGradient 2 | StrokeWidth 1 | Stroke LinearGradient 1')
+    setOpt('FootLine', 'Y', fy)
+    setOpt('Status', 'Y', fy + 12)
+    setOpt('OpenNote', 'Y', fy + 18)
+    setOpt('Close', 'Y', fy + 18)
+end
+
 local function applyTab()
     if currentTab == 'skland' and not skConfigured then currentTab = 'weather' end
     local isW = currentTab == 'weather'
@@ -168,6 +202,7 @@ local function applyTab()
     elseif isK then
         skPaint()
     end
+    applyHeight()
     SKIN:Bang('!UpdateMeter', '*'); SKIN:Bang('!Redraw')
 end
 
@@ -185,8 +220,9 @@ function showRows(n)
     n = tonumber(n) or 2
     if n < 1 then n = 1 end
     if n > 7 then n = 7 end
+    local isTable = (panelMode == 'cycle' or panelMode == 'monthly')
     for i = 1, 7 do
-        local v = (i <= n) and (currentTab == 'auto')
+        local v = (i <= n) and (currentTab == 'auto') and isTable
         for _, pre in ipairs({ 'DayLabel', 'NBg', 'NBox', 'TBg', 'TBox' }) do vis(pre .. i, v) end
     end
     SKIN:Bang('!UpdateMeter', '*'); SKIN:Bang('!Redraw')
@@ -239,13 +275,16 @@ applyPanel = function(force)
         end
     end
     if isTable then
-        saveY = 464
-        showRows(tonumber(SKIN:GetVariable('cycleInput')) or 2)
+        local n = tonumber(SKIN:GetVariable('cycleInput')) or 2
+        n = math.max(1, math.min(7, n))
+        local rowBottom = 260 + (n - 1) * 28 + 26
+        saveY = rowBottom + 10
+        showRows(n)
         setOpt('ModeClearBg', 'Shape', 'Rectangle 0,0,64,32,8 | Fill Color ' .. PAL.buttonBg .. ',255 | StrokeWidth 1 | Stroke Color ' .. PAL.accent .. ',50')
         setOpt('ModeClearBg', 'X', 172); setOpt('ModeClearBg', 'Y', saveY)
         setOpt('ModeClear', 'X', 204); setOpt('ModeClear', 'Y', saveY + 16); setOpt('ModeClear', 'W', 64); setOpt('ModeClear', 'H', 32)
         setOpt('ModeClear', 'FontSize', 9)
-        setOpt('SaveHint', 'X', 250)
+        setOpt('SaveHint', 'X', 250); setOpt('SaveHint', 'W', 186)
     else
         local tnY, ttY
         if panelMode == 'interval' then tnY, ttY, saveY = 240, 278, 330 else tnY, ttY, saveY = 202, 240, 286 end
@@ -255,11 +294,12 @@ applyPanel = function(force)
         setOpt('ModeClearBg', 'X', 334); setOpt('ModeClearBg', 'Y', tnY)
         setOpt('ModeClear', 'X', 366); setOpt('ModeClear', 'Y', tnY + 15); setOpt('ModeClear', 'W', 64); setOpt('ModeClear', 'H', 30)
         setOpt('ModeClear', 'FontSize', 9)
-        setOpt('SaveHint', 'X', 174)
+        setOpt('SaveHint', 'X', 174); setOpt('SaveHint', 'W', 262)
     end
     setOpt('SaveAllBg', 'Y', saveY); setOpt('SaveAll', 'Y', saveY + 16); setOpt('SaveHint', 'Y', saveY + 16)
     setOpt('ModeEditHint', 'Text', '当前编辑：' .. modeLabel(panelMode) .. ' · 左键选中 · 右键开关')
     paintButtons()
+    applyHeight()
     SKIN:Bang('!UpdateMeter', '*'); SKIN:Bang('!Redraw')
 end
 
@@ -299,6 +339,7 @@ function setCycle(n)
     n = math.max(1, math.min(7, n))
     setVar('cycleInput', tostring(n)); setText('CycleInput', tostring(n))
     showRows(n)
+    if currentTab == 'auto' then applyPanel() else applyHeight() end
     status('循环天数：' .. tostring(n))
 end
 
@@ -317,6 +358,7 @@ function clearMode(m)
         setVar('tnameInput', ''); setText('TNameInput', '')
         setVar('ttextInput', ''); setText('TTextInput', '')
     end
+    if currentTab == 'auto' then applyPanel() else applyHeight() end
     status('已清空「' .. modeLabel(m) .. '」的配置（保存后生效）')
     SKIN:Bang('!UpdateMeter', '*'); SKIN:Bang('!Redraw')
 end
@@ -488,4 +530,8 @@ end
 function syncVar(k, v)
     v = tostring(v or '')
     SKIN:Bang('!SetVariable', k, v)
+    if k == 'cycleInput' and currentTab == 'auto' then
+        local n = tonumber(v)
+        if n then showRows(n); applyPanel() end
+    end
 end
