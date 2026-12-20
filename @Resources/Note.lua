@@ -934,6 +934,7 @@ function ring()
         hide('SelRing')
         setOpt('SelRing', 'X', x - inset); setOpt('SelRing', 'Y', y - inset)
         setOpt('SelRing', 'Shape', 'Rectangle 0,0,' .. (cw2 + inset * 2) .. ',' .. (ch2 + inset * 2) .. ',' .. rnd(13 * scale) .. ' | Fill Color 0,0,0,0 | StrokeWidth ' .. math.max(1, rnd(2 * scale)) .. ' | Stroke Color ' .. th.accent .. ',255')
+        SKIN:Bang('!UpdateMeter', 'SelRing')
         show('SelRing')
     else
         hide('SelRing')
@@ -1027,13 +1028,8 @@ function hoverCard(m)
     m = tonumber(m) or -1
     hoverIdx = m
     refreshDel()
-    SKIN:Bang('!CommandMeasure', 'SwTimer', 'Stop 1')
     ring()
     SKIN:Bang('!Redraw')
-end
-
-function swatchHover()
-    SKIN:Bang('!CommandMeasure', 'SwTimer', 'Stop 1')
 end
 
 -- global: Note_Picker.lua resetScrollFor() calls this from its own chunk
@@ -1043,17 +1039,14 @@ function leaveCard(mx, my)
     autoReset()
     if boardLocked() then return end
     if (dragIdx and dragIdx >= 1) or NEW_DRAG then return end
-    -- 直接隐藏：之前在 SwTimer 里延时 400ms，视觉上像卡了一下，且色点本来就在卡片内，不需要这段等待
-    swHidePending()
-end
-
-function swHidePending()
+    -- Immediate hide: the old SwTimer delayed-hide path was dead code and has been removed.
     SWOWN = -1
     hoverIdx = -1
     refreshDel()
     ring()
     SKIN:Bang('!Redraw')
 end
+
 
 function swatchClick(k)
     -- favOpen 是后声明的 local，这里的自由变量会解析成全局，必须走函数查询
