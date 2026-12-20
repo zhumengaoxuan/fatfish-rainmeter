@@ -1486,7 +1486,7 @@ calSpin = -90
 
 function updateCalToggle()
     local s = scale
-    local cx, cy = rnd(220 * s), rnd(52 * s)
+    local cx, cy = rnd(240 * s), rnd(52 * s)
     local r = math.max(8, rnd(15 * s))
     local hov = calHovering or (calAnim and calAnim.active)
     local acc = C.accent
@@ -1526,7 +1526,7 @@ function updateCalToggle()
     end
     SKIN:Bang('!UpdateMeter', 'CalToggle')
     if calHovering then
-        setOpt('CalHint', 'X', rnd(245 * s)); setOpt('CalHint', 'Y', rnd(52 * s))
+        setOpt('CalHint', 'X', rnd(265 * s)); setOpt('CalHint', 'Y', rnd(52 * s))
         setOpt('CalHint', 'FontSize', rnd(8 * s))
         setOpt('CalHint', 'Text', calExpanded and '收起为三周' or '展开全月')
         show('CalHint')
@@ -1544,7 +1544,7 @@ function updateCalSpin()
         SKIN:Bang('!UpdateMeter', 'CalSpin')
         return
     end
-    local cx, cy = rnd(220 * s), rnd(52 * s)
+    local cx, cy = rnd(240 * s), rnd(52 * s)
     local r = math.max(8, rnd(15 * s))
     local ang = math.rad(calSpin or 0)
     local rr = r * 0.90
@@ -1583,16 +1583,16 @@ function layoutCalendar()
     local offC = -calMove * s + 5 * s   -- compact sheet sits 5px lower than before
     local offF = (104 - calMove) * s
     -- clipping viewport (container) for both calendar sheets; the toggle button lives outside it
-    setOpt('CalViewport', 'Shape', 'Rectangle ' .. rnd(20 * s) .. ',0,' .. rnd(180 * s) .. ',' .. rnd(104 * s) .. ' | Fill Color 0,0,0,255 | StrokeWidth 0')
+    setOpt('CalViewport', 'Shape', 'Rectangle ' .. rnd(20 * s) .. ',0,' .. rnd(200 * s) .. ',' .. rnd(104 * s) .. ' | Fill Color 0,0,0,255 | StrokeWidth 0')
     show('CalViewport')
     SKIN:Bang('!UpdateMeter', 'CalViewport')
     -- transparent hit area over the whole calendar (click = toggle, same as the round button; wheel also works)
-    setOpt('CalClick', 'Shape', 'Rectangle ' .. rnd(20 * s) .. ',0,' .. rnd(180 * s) .. ',' .. rnd(104 * s) .. ' | Fill Color 0,0,0,1 | StrokeWidth 0')
+    setOpt('CalClick', 'Shape', 'Rectangle ' .. rnd(20 * s) .. ',0,' .. rnd(200 * s) .. ',' .. rnd(104 * s) .. ' | Fill Color 0,0,0,1 | StrokeWidth 0')
     show('CalClick')
     SKIN:Bang('!UpdateMeter', 'CalClick')
 
     local names = { '一', '二', '三', '四', '五', '六', '日' }
-    local cw, gap = 22, 2
+    local cw, gap = 24, 3
     local x0 = 28
 
     -- ---------- original full-month sheet (moved down/up as the incoming/outgoing page) ----------
@@ -1672,7 +1672,7 @@ function layoutCalendar()
     setOpt('CalMonthBig', 'Text', tostring(monthNum) .. '月')
     setOpt('CalMonthBig', 'FontColor', C.text .. ',255')
     show('CalMonthBig')
-    setOpt('CalYearSmall', 'X', rnd(194 * s))
+    setOpt('CalYearSmall', 'X', rnd(214 * s))
     setOpt('CalYearSmall', 'Y', rnd(36 * s + offC))
     setOpt('CalYearSmall', 'FontSize', rnd(8 * s))
     setOpt('CalYearSmall', 'Text', tostring(yearNum))
@@ -1680,7 +1680,7 @@ function layoutCalendar()
     show('CalYearSmall')
     setOpt('CalRule', 'X', rnd(28 * s))
     setOpt('CalRule', 'Y', rnd(35 * s + offC))
-    setOpt('CalRule', 'Shape', 'Rectangle 0,0,' .. rnd(166 * s) .. ',' .. math.max(1, rnd(1 * s)) .. ' | Fill Color 255,255,255,40 | StrokeWidth 0')
+    setOpt('CalRule', 'Shape', 'Rectangle 0,0,' .. rnd(186 * s) .. ',' .. math.max(1, rnd(1 * s)) .. ' | Fill Color 255,255,255,40 | StrokeWidth 0')
     show('CalRule')
 
     for i = 0, 6 do
@@ -2030,7 +2030,7 @@ layout = function()
     -- 标题下的新建区
     local zw = rnd(160 * scale)
     local zh = rnd(40 * scale)
-    local calRight = rnd((28 + 7 * 22 + 6 * 2 + 12) * scale)
+    local calRight = rnd((28 + 7 * 24 + 6 * 3 + 12) * scale)
     local zx = math.max(calRight, rnd(w / 2 - zw / 2))
     if zx + zw > w - rnd(28 * scale) then zx = w - rnd(28 * scale) - zw end
     local zy = rnd(58 * scale)
