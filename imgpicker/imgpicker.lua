@@ -120,10 +120,10 @@ function renderSwatch()
         local on = (k == CURTHEME)
         local sx = 55 + (k - 1) * 32
         local rx = 51 + (k - 1) * 32
-        setOpt('Sw' .. k, 'X', sx); setOpt('Sw' .. k, 'Y', 55)
+        setOpt('Sw' .. k, 'X', sx); setOpt('Sw' .. k, 'Y', 65)
         setOpt('Sw' .. k, 'Shape',
             'Ellipse 9,9,9,9 | Fill Color ' .. SWATCH[k] .. ',255 | StrokeWidth 1 | Stroke Color 255,255,255,' .. (on and 70 or 30))
-        setOpt('SwRing' .. k, 'X', rx); setOpt('SwRing' .. k, 'Y', 51)
+        setOpt('SwRing' .. k, 'X', rx); setOpt('SwRing' .. k, 'Y', 61)
         setOpt('SwRing' .. k, 'Shape',
             'Ellipse 13,13,13,13 | Fill Color 0,0,0,0 | StrokeWidth 2 | Stroke Color ' .. SWATCH[k] .. ',240')
         if on then SKIN:Bang('!ShowMeter', 'SwRing' .. k) else SKIN:Bang('!HideMeter', 'SwRing' .. k) end
