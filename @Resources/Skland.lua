@@ -3,6 +3,7 @@
 -- @Resources\skland.local.txt (git-ignored, not shipped) with two lines:
 --   PYW=<full path to pythonw.exe>
 --   SCRIPT=<full path to skland_sign.pyw>
+-- Optional ENABLED=1/0 lets the settings page switch it off; missing = on.
 -- Missing or incomplete config makes tick() a silent no-op.
 local function resPath(f)
     return SKIN:GetVariable('CURRENTPATH') .. '@Resources\\' .. f
@@ -18,14 +19,18 @@ local function readLocalConfig()
     if py and sc then
         py = py:gsub('^%s+', ''):gsub('%s+$', '')
         sc = sc:gsub('^%s+', ''):gsub('%s+$', '')
-        if py ~= '' and sc ~= '' then return py, sc end
+        if py ~= '' and sc ~= '' then
+            -- ENABLED=0 turns the feature off; a missing key keeps old setups on.
+            local en = d:match('ENABLED%s*=%s*([01])')
+            return py, sc, (en ~= '0')
+        end
     end
     return nil
 end
 
 function tick()
-    local PYW, SCRIPT = readLocalConfig()
-    if not PYW then return end
+    local PYW, SCRIPT, ENABLED = readLocalConfig()
+    if not PYW or ENABLED == false then return end
     local today = os.date('%Y-%m-%d')
     local f = io.open(resPath('skland_sign.txt'), 'rb')
     local done = false
