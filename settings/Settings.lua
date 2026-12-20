@@ -547,19 +547,40 @@ function preset(i)
     status('城市已切换为 ' .. p[1])
 end
 
+function cityResult(ok)
+    local name = tostring(SKIN:GetVariable('cityInput') or '')
+    if ok then
+        pcall(resolvePaths)
+        setVar('cityInput', name); setText('CityInput', name)
+        paintPresets()
+        status('已保存：' .. name .. '（已解析城市坐标）')
+    else
+        status('未找到该城市：' .. name .. '，试试加“市 / 县”再查', true)
+    end
+end
+
 function saveCity()
     local name = tostring(SKIN:GetVariable('cityInput') or ''):gsub('^%s+', ''):gsub('%s+$', '')
     if name == '' then status('请输入城市名', true); return end
     pcall(resolvePaths)
-    local la, lo = '0', '0'
+    local la, lo = nil, nil
     for _, p in ipairs(PRESETS) do
         if p[1] == name then la, lo = tostring(p[2]), tostring(p[3]) end
     end
-    wr(CITY, name .. '|' .. la .. '|' .. lo .. '\r\n')
     paintPresets()
-    SKIN:Bang('!CommandMeasure', 'WeatherLua', "lookup('" .. name .. "')", 'FatFishNote')
-    SKIN:Bang('!Refresh', 'FatFishNote')
-    if la == '0' then status('已保存：' .. name .. '（自定义城市依赖在线地理编码）') else status('已保存并刷新：' .. name) end
+    if la then
+        -- built-in preset: coordinates are known, write and reload the board directly
+        wr(CITY, name .. '|' .. la .. '|' .. lo .. '\r\n')
+        SKIN:Bang('!Refresh', 'FatFishNote')
+        status('已保存并刷新：' .. name)
+    else
+        -- custom city: let WeatherLua geocode first; it writes city.txt only after
+        -- valid coordinates are resolved (never persist the old 0,0 placeholder),
+        -- then reports back through cityResult().
+        SKIN:Bang('!SetVariable', 'cityFromSettings', '1', 'FatFishNote')
+        SKIN:Bang('!CommandMeasure', 'WeatherLua', "lookup('" .. name .. "')", 'FatFishNote')
+        status('正在解析城市：' .. name .. '…')
+    end
 end
 
 -- ---------- skland toggle ----------

@@ -28,6 +28,7 @@ end
 pcall(resolveCity)
 local savedText = nil
 local savedIcon = nil
+local lookupName, lookupRaw, lookupStage, rawBest, appliedName = nil, nil, nil, nil, nil
 
 local function split(s)
     local t = {}
@@ -92,7 +93,23 @@ local function saveCity(n, la, lo)
     if f then f:write(n .. '|' .. la .. '|' .. lo .. '\r\n'); f:close() end
 end
 
+local function trim(s) return (tostring(s or ''):gsub('^%s+', ''):gsub('%s+$', '')) end
+local function validCoord(la, lo)
+    la = tonumber(la); lo = tonumber(lo)
+    if not la or not lo then return false end
+    if la == 0 and lo == 0 then return false end
+    return la >= -90 and la <= 90 and lo >= -180 and lo <= 180
+end
+local function notifySettings(ok)
+    if (SKIN:GetVariable('cityFromSettings') or '') == '1' then
+        SKIN:Bang('!SetVariable', 'cityFromSettings', '0')
+        SKIN:Bang('!CommandMeasure', 'SettingsLua', 'cityResult(' .. (ok and 'true' or 'false') .. ')', 'FatFishNote\\settings')
+    end
+end
+
 local function applyCity(n, la, lo, persist, doFetch)
+    if not n or n == '' or not validCoord(la, lo) then return false end
+    la = tonumber(la); lo = tonumber(lo)
     n = cutChars(n, 8)
     SKIN:Bang('!SetVariable', 'latitude', tostring(la))
     SKIN:Bang('!SetVariable', 'longitude', tostring(lo))
@@ -105,51 +122,124 @@ local function applyCity(n, la, lo, persist, doFetch)
     end
     setText(n .. ' --°')
     if persist then saveCity(n, la, lo) end
+    return true
 end
 
 function Initialize()
+    appliedName = nil
     local n, la, lo = readCity()
-    if n then
-        applyCity(n, la, lo, false, false)
+    local la0 = tonumber(SKIN:GetVariable('latitude') or '39.9042') or 39.9042
+    local lo0 = tonumber(SKIN:GetVariable('longitude') or '116.4074') or 116.4074
+    if n and validCoord(la, lo) then
+        applyCity(n, tonumber(la), tonumber(lo), false, false)
+        appliedName = n
     else
-        local la0 = SKIN:GetVariable('latitude') or '39.9042'
-        local lo0 = SKIN:GetVariable('longitude') or '116.4074'
+        -- missing / legacy 0,0 city files must never be fetched at (0,0)
         SKIN:Bang('!SetOption', 'MeasureWeather', 'URL', weatherURL(la0, lo0))
-        setText(city() .. ' --°')
+        SKIN:Bang('!EnableMeasure', 'MeasureWeather')
+        SKIN:Bang('!CommandMeasure', 'MeasureWeather', 'Update')
+        if n and n ~= '' then
+            setText(n .. ' --°')
+            lookup(n)
+        else
+            setText(city() .. ' --°')
+        end
     end
 end
 
--- 城市查询
+-- Parse the count=20 result objects of the Open-Meteo geocoding response.
+local function parseGeo(raw)
+    local out = {}
+    for obj in tostring(raw or ''):gmatch('{([^{}]*)}') do
+        local name = obj:match('"name":"([^"]*)"')
+        local la = tonumber(obj:match('"latitude":([%-%d%.]+)'))
+        local lo = tonumber(obj:match('"longitude":([%-%d%.]+)'))
+        if name and validCoord(la, lo) then
+            out[#out + 1] = {
+                name = name, la = la, lo = lo,
+                pop = tonumber(obj:match('"population":([%d%.]+)')) or 0,
+                admin1 = obj:match('"admin1":"([^"]*)"') or '',
+                country = obj:match('"country":"([^"]*)"') or '',
+            }
+        end
+    end
+    return out
+end
+
+local function pickGeo(list)
+    local best = nil
+    for _, c in ipairs(list) do
+        if not best or c.pop > best.pop then best = c end
+    end
+    return best
+end
+
+local function startGeo(q)
+    SKIN:Bang('!SetVariable', 'queryCity', q)
+    SKIN:Bang('!EnableMeasure', 'GeoQuery')
+    SKIN:Bang('!CommandMeasure', 'GeoQuery', 'Update')
+end
+
+-- 城市查询：Open-Meteo 的中文裸名排序会先命中同名村镇（如“大同”先出黑龙江/贵州的村）。
+-- 一次取 20 个候选，按 population 选主城；裸名候选都没有人口（大同）时再补“市”查一次。
 function lookup(name)
     pcall(resolveCity)
-    name = tostring(name or ''):gsub('^%s+', ''):gsub('%s+$', '')
+    name = trim(name)
     if name == '' then return end
     savedText = SKIN:GetVariable('weatherText')
     savedIcon = SKIN:GetVariable('weatherIcon') or ''
-    SKIN:Bang('!SetVariable', 'queryCity', name)
+    lookupName = name
+    lookupRaw = name
+    lookupStage = 'raw'
+    rawBest = nil
     setText('查询中…')
-    for _, m in ipairs({ 'GeoName', 'GeoLat', 'GeoLon' }) do
-        SKIN:Bang('!EnableMeasure', m)
-        SKIN:Bang('!CommandMeasure', m, 'Update')
-    end
-    SKIN:Bang('!CommandMeasure', 'CityTimer', 'Execute 1')
+    startGeo(name)
 end
 
-function geoApply()
-    pcall(resolveCity)
-    local n = SKIN:GetMeasure('GeoName'):GetStringValue()
-    local la = tonumber(SKIN:GetMeasure('GeoLat'):GetStringValue())
-    local lo = tonumber(SKIN:GetMeasure('GeoLon'):GetStringValue())
-    if n and n ~= '' and la and lo then
-        applyCity(n, la, lo, true, true)
-        SKIN:Bang('!Log', '切换城市：' .. n .. ' ' .. la .. ',' .. lo, 'Notice')
+local function finishGeo(c)
+    if not c then failCity(); return end
+    local disp = (lookupName and lookupName ~= '') and lookupName or c.name
+    if applyCity(disp, c.la, c.lo, true, true) then
+        appliedName = disp
+        SKIN:Bang('!Log', '切换城市：' .. disp .. '（' .. c.name .. (c.admin1 ~= '' and (' · ' .. c.admin1) or '') .. '） ' .. c.la .. ',' .. c.lo, 'Notice')
+        notifySettings(true)
     else
         failCity()
     end
 end
 
+local function handleGeo(raw)
+    local best = pickGeo(parseGeo(raw))
+    if lookupStage == 'raw' then
+        rawBest = best
+        if best and best.pop > 0 then finishGeo(best); return end
+        local suffix = lookupName .. '市'
+        if lookupName:match('[市县区旗盟州]$') then finishGeo(best); return end
+        lookupStage = 'suffix'
+        setText('查询中…')
+        startGeo(suffix)
+        return
+    end
+    if best and best.pop > 0 then finishGeo(best); return end
+    if rawBest then finishGeo(rawBest); return end
+    if best then finishGeo(best); return end
+    failCity()
+end
+
+-- Called by GeoQuery FinishAction (all capture data arrived atomically in GeoRaw).
+function geoApply()
+    pcall(resolveCity)
+    local raw = SKIN:GetMeasure('GeoRaw'):GetStringValue() or ''
+    handleGeo(raw)
+end
+
+function geoFail()
+    handleGeo('')
+end
+
 function failCity()
     setText('未找到该城市')
+    notifySettings(false)
     SKIN:Bang('!CommandMeasure', 'RestoreTimer', 'Execute 1')
 end
 
