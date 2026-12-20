@@ -3984,10 +3984,41 @@ function beginCopy(i, mname, mx, my)
     COPY.shown = false
 end
 
+local function copySourceSlot(i)
+    local n = notes[i]
+    if not n then return nil end
+    if n.pin then
+        local k = 0
+        for idx = 1, count do
+            if notes[idx] and notes[idx].pin then
+                k = k + 1
+                if idx == i then return 'fixed', k end
+            end
+        end
+        return 'fixed', k
+    end
+    for cc = 1, cols do
+        for rr, idx in ipairs(colLists[cc] or {}) do
+            if idx == i then return 'date', cc, rr end
+        end
+    end
+    return nil
+end
+
+local function copySourceIsTarget(i, c, r, fixedSlot)
+    local kind, a, b = copySourceSlot(i)
+    if kind == 'fixed' then return fixedSlot ~= nil and fixedSlot == a end
+    if kind == 'date' then return c ~= nil and r ~= nil and c == a and r == b end
+    return false
+end
+
 function dragCopy(x, y)
     if not COPY.idx then return end
     local dx, dy = x - COPY.sx, y - COPY.sy
-    if COPY.pending and math.sqrt(dx * dx + dy * dy) < 6 then return end
+    -- Right-drag needs a deliberately larger travel than a click's jitter;
+    -- below this it still counts as a right-click (opens the picker).
+    local minPx = math.max(10, rnd(18 * scale))
+    if COPY.pending and math.sqrt(dx * dx + dy * dy) < minPx then return end
     COPY.pending = false
     COPY.moved = true
     local n = notes[COPY.idx]
@@ -4004,6 +4035,12 @@ function dragCopy(x, y)
     if fixedHit(x, y) then
         local margin, cardW, gapX, header = metrics()
         local fr = fixedSlotAt(y)
+        if copySourceIsTarget(COPY.idx, nil, nil, fr) then
+            COPY.fixedSlot = nil; COPY.col, COPY.row = nil, nil
+            hide('DropHint')
+            SKIN:Bang('!Redraw')
+            return
+        end
         COPY.fixedSlot = fr
         COPY.col, COPY.row = nil, nil
         local fy = header + math.min(math.max(0, (rows or 1) - 1), math.max(0, fr - (FIXUI and FIXUI.scroll or 0) - 1)) * pitch
@@ -4014,8 +4051,8 @@ function dragCopy(x, y)
     end
     COPY.fixedSlot = nil
     local c, r, ok = targetCellSmart(x, y)
-    if ok and c and c >= 1 then
-        local margin, cardW, gapX = metrics()
+    if ok and c and c >= 1 and not copySourceIsTarget(COPY.idx, c, r, nil) then
+        local margin, cardW = metrics()
         local hx, hy = slotPos(r, c)
         showDropHint(hx, hy, cardW, n)
         COPY.col, COPY.row = c, r
@@ -4039,8 +4076,12 @@ function dropCopy(x, y)
     hide('DropHint')
     hideGhost()
     if not moved then
-        -- 右键单击（没拖动）：打开贴图/配色选择面板
+        -- right-click (no real drag): open the picker; 6-18px jitter is a short drag
+        -- and cancels silently instead of duplicating or popping the picker.
         hideGhost()
+        local dist = 0
+        if COPY.sx and COPY.sy then dist = math.sqrt((x - COPY.sx) ^ 2 + (y - COPY.sy) ^ 2) end
+        if dist > math.max(4, rnd(6 * scale)) then return end
         pickImgStart(i)
         return
     end
@@ -4048,7 +4089,14 @@ function dropCopy(x, y)
     if not src then layout(); return end
     -- 拖进常驻区：复制体直接 pin 到常驻区
     if fixedHit(x, y) then
-        insertPinnedAt(fixedSlotAt(y), { date = src.date, name = src.name, text = src.text, src = 'user', theme = src.theme, img = src.img })
+        local fr = fixedSlotAt(y)
+        if copySourceIsTarget(i, nil, nil, fr) then
+            -- dropped back onto its own pinned slot: cancel, do not duplicate
+            SKIN:Bang('!UpdateMeter', '*')
+            SKIN:Bang('!Redraw')
+            return
+        end
+        insertPinnedAt(fr, { date = src.date, name = src.name, text = src.text, src = 'user', theme = src.theme, img = src.img })
         writeAll(); layout(); autoGen(); layout()
         SKIN:Bang('!UpdateMeter', '*')
         SKIN:Bang('!Redraw')
@@ -4056,12 +4104,16 @@ function dropCopy(x, y)
     end
     c, r, ok = targetCellSmart(x, y)
     if ok and c and c >= 1 then
-        local d = colDate(c)
-        insertAt(d, math.max(1, r or 1), { date = d, name = src.name, text = src.text, src = 'user', theme = src.theme, img = src.img })
-        writeAll()
-        layout()
-        autoGen()
-        layout()
+        if copySourceIsTarget(i, c, r, nil) then
+            -- short right-drag released on the source card: do nothing
+        else
+            local d = colDate(c)
+            insertAt(d, math.max(1, r or 1), { date = d, name = src.name, text = src.text, src = 'user', theme = src.theme, img = src.img })
+            writeAll()
+            layout()
+            autoGen()
+            layout()
+        end
     end
     SKIN:Bang('!UpdateMeter', '*')
     SKIN:Bang('!Redraw')
