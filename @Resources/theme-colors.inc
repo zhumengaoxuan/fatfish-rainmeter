@@ -32,3 +32,10 @@ Card4Bg=68,48,30,215
 Card4Stroke=242,185,110,90
 Card4Accent=242,185,110
 Card4Head=247,239,228,245
+
+; --- shared panel glass (main note board + settings window) ---
+BoardBase=255 | 30,37,56,215 ; 0.0 | 18,23,36,215 ; 0.45 | 13,17,26,215 ; 1.0
+BoardPurple=0,0 | 92,62,130,115 ; 0.0 | 92,62,130,0 ; 0.72 | 92,62,130,0 ; 1.0
+BoardBlue=0,0 | 45,75,110,115 ; 0.0 | 45,75,110,0 ; 0.70 | 45,75,110,0 ; 1.0
+BoardBorder=255,255,255,36
+BoardHighlight=255,255,255,31

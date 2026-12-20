@@ -10,7 +10,7 @@ local function resolvePaths()
 end
 pcall(resolvePaths)
 
-local PAL = { text='235,238,245', textDim='220,215,240', accent='176,158,255', accentBlue='120,220,255', buttonBg='72,87,150', white='255,255,255' }
+local PAL = { text='235,238,245', textDim='220,215,240', accent='176,158,255', accentBlue='120,220,255', buttonBg='72,87,150', white='255,255,255', boardBorder='255,255,255,36', boardHighlight='255,255,255,31' }
 local function loadPal()
     PAL.text = SKIN:GetVariable('TextMain') or PAL.text
     PAL.textDim = SKIN:GetVariable('TextDim') or PAL.textDim
@@ -18,6 +18,8 @@ local function loadPal()
     PAL.accentBlue = SKIN:GetVariable('AccentBlue') or PAL.accentBlue
     PAL.buttonBg = SKIN:GetVariable('ButtonBg') or PAL.buttonBg
     PAL.white = SKIN:GetVariable('LineWhite') or PAL.white
+    PAL.boardBorder = SKIN:GetVariable('BoardBorder') or PAL.boardBorder
+    PAL.boardHighlight = SKIN:GetVariable('BoardHighlight') or PAL.boardHighlight
 end
 
 local PRESETS = { { '北京', 39.9042, 116.4074 }, { '杭州', 30.2741, 120.1551 }, { '太原', 37.8706, 112.5489 }, { '上海', 31.2304, 121.4737 }, { '广州', 23.1291, 113.2644 }, { '成都', 30.5728, 104.0668 } }
@@ -181,7 +183,11 @@ local function applyHeight()
     -- buttons => panel bottom = fy + 49 (not fy + 66 from a naive Y+H box).
     local h = fy + 49
     setOpt('PanelBg', 'H', h)
-    setOpt('Panel', 'Shape', 'Rectangle 0,0,460,' .. h .. ',16 | Fill LinearGradient 2 | StrokeWidth 1 | Stroke LinearGradient 1')
+    local rect = 'Rectangle 0,0,460,' .. h .. ',16'
+    setOpt('PanelMask', 'Shape', rect .. ' | Fill Color 255,255,255,255 | StrokeWidth 0')
+    setOpt('PanelFill', 'Shape', rect .. ' | Fill LinearGradient FBase | StrokeWidth 0')
+    setOpt('PanelBorder', 'Shape', rect .. ' | Fill Color 0,0,0,0 | StrokeWidth 1 | Stroke Color ' .. PAL.boardBorder)
+    setOpt('PanelBorder', 'Shape2', 'Rectangle 2,1,456,1,0 | Fill Color ' .. PAL.boardHighlight .. ' | StrokeWidth 0')
     setOpt('FootLine', 'Y', fy)
     setOpt('Status', 'Y', fy + 12)
     setOpt('OpenNote', 'Y', fy + 18)
