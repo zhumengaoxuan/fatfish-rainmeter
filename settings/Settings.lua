@@ -179,13 +179,23 @@ local function applyHeight()
     -- Footer texts are anchor-aligned: buttons CenterCenter at fy+18 with H=30 end at
     -- fy+33; Status Center at fy+12 with H=18 ends at fy+21. Reserve 16px below the
     -- buttons => panel bottom = fy + 49 (not fy + 66 from a naive Y+H box).
-    local h = math.max(fy + 49, 431)  -- Rainmeter refuses to shrink this skin below 431px; keep panel flush with the window
+    local h = fy + 49
     setOpt('PanelBg', 'H', h)
     setOpt('Panel', 'Shape', 'Rectangle 0,0,460,' .. h .. ',16 | Fill LinearGradient 2 | StrokeWidth 1 | Stroke LinearGradient 1')
     setOpt('FootLine', 'Y', fy)
     setOpt('Status', 'Y', fy + 12)
     setOpt('OpenNote', 'Y', fy + 18)
     setOpt('Close', 'Y', fy + 18)
+end
+
+local ROW_PRE = { 'DayLabel', 'NBg', 'NBox', 'TBg', 'TBox' }
+local function parkRows()
+    for i = 1, 7 do
+        for _, pre in ipairs(ROW_PRE) do
+            local n = pre .. i
+            setOpt(n, 'Y', -600); vis(n, false)
+        end
+    end
 end
 
 local function applyTab()
@@ -195,6 +205,12 @@ local function applyTab()
     local isK = currentTab == 'skland' and skConfigured
     showList(WEATHER, isW)
     showList(AUTO_M, false)
+    parkRows()
+    -- SaveAll/ModeClear move with the table; when leaving the auto tab their
+    -- hidden positions must not stay at y=464 (that imposed a 464px floor).
+    for _, n in ipairs({ 'SaveAllBg', 'SaveAll', 'SaveHint', 'ModeClearBg', 'ModeClear' }) do
+        setOpt(n, 'Y', -600); vis(n, false)
+    end
     showList(SKLAND_M, isK)
     if isA then
         showList(AUTO_M, true)
@@ -223,7 +239,17 @@ function showRows(n)
     local isTable = (panelMode == 'cycle' or panelMode == 'monthly')
     for i = 1, 7 do
         local v = (i <= n) and (currentTab == 'auto') and isTable
-        for _, pre in ipairs({ 'DayLabel', 'NBg', 'NBox', 'TBg', 'TBox' }) do vis(pre .. i, v) end
+        local rowY = 260 + (i - 1) * 28
+        for _, pre in ipairs(ROW_PRE) do
+            local nm = pre .. i
+            if v then
+                -- DayLabel is a LeftCenter string: Y is its centre, not its top.
+                setOpt(nm, 'Y', pre == 'DayLabel' and (rowY + 14) or rowY)
+            else
+                setOpt(nm, 'Y', -600)
+            end
+            vis(nm, v)
+        end
     end
     SKIN:Bang('!UpdateMeter', '*'); SKIN:Bang('!Redraw')
 end
@@ -269,11 +295,7 @@ applyPanel = function(force)
     av('SaveAllBg', true); av('SaveAll', true); av('SaveHint', true)
 
     local saveY
-    if not isTable then
-        for i = 1, 7 do
-            for _, pre in ipairs({ 'DayLabel', 'NBg', 'NBox', 'TBg', 'TBox' }) do vis(pre .. i, false) end
-        end
-    end
+    if not isTable then parkRows() end
     if isTable then
         local n = tonumber(SKIN:GetVariable('cycleInput')) or 2
         n = math.max(1, math.min(7, n))
