@@ -82,7 +82,7 @@ local function showList(list, on) for _, n in ipairs(list) do vis(n, on) end end
 
 local WEATHER = { 'WeatherHint', 'CityBg', 'CityInput', 'SaveCityBg', 'SaveCity',
     'P1Bg', 'P1', 'P2Bg', 'P2', 'P3Bg', 'P3', 'P4Bg', 'P4', 'P5Bg', 'P5', 'P6Bg', 'P6',
-    'WeatherInfoBg', 'WeatherInfoHead', 'WeatherInfo' }
+    'WeatherInfoBg', 'WeatherInfoGlow', 'WeatherInfoHead', 'WeatherInfo' }
 
 local AUTO_M = { 'ModeHint', 'ModeEditHint',
     'ModeCycleBg', 'ModeCycle', 'ModeIntervalBg', 'ModeInterval', 'ModeDateBg', 'ModeDate', 'ModeMonthBg', 'ModeMonth',
@@ -96,8 +96,8 @@ for i = 1, 7 do
     for _, pre in ipairs({ 'DayLabel', 'NBg', 'NBox', 'TBg', 'TBox' }) do AUTO_M[#AUTO_M + 1] = pre .. i end
 end
 
-local SKLAND_M = { 'SkTitle', 'SkStateText', 'SkSwitch', 'SkInfoBg', 'SkConfigured', 'SkToday', 'SkInfo',
-    'SkRunBg', 'SkRun', 'SkRunHint', 'SkNotesBg', 'SkNotes' }
+local SKLAND_M = { 'SkTitle', 'SkStateText', 'SkSwitch', 'SkInfoBg', 'SkInfoGlow',
+    'SkConfigured', 'SkToday', 'SkInfo', 'SkRunBg', 'SkRun', 'SkRunHint', 'SkNotesBg', 'SkNotes' }
 
 local function modeLabel(m)
     return ({ cycle = '周期循环', interval = '间隔单发', ['date'] = '日期单发', monthly = '月内循环' })[m] or m
