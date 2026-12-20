@@ -258,7 +258,7 @@ applyPanel = function(force)
         setOpt('SaveHint', 'X', 174)
     end
     setOpt('SaveAllBg', 'Y', saveY); setOpt('SaveAll', 'Y', saveY + 16); setOpt('SaveHint', 'Y', saveY + 16)
-    setOpt('ModeEditHint', 'Text', '当前编辑：' .. modeLabel(panelMode) .. ' · 单击切换启用/停用 · 双击只切编辑')
+    setOpt('ModeEditHint', 'Text', '当前编辑：' .. modeLabel(panelMode) .. ' · 左键选中 · 右键开关')
     paintButtons()
     SKIN:Bang('!UpdateMeter', '*'); SKIN:Bang('!Redraw')
 end
@@ -277,15 +277,17 @@ function toggleMode(m)
     modeOn[m] = not modeOn[m]
     panelMode = m
     applyPanel()
-    local names = {}
-    for _, k in ipairs(enabledList()) do names[#names + 1] = modeLabel(k) end
-    status(#names > 0 and ('已启用：' .. table.concat(names, ' + ')) or '已关闭所有自动便签模式')
+    if modeOn[m] then
+        status('已开启：' .. modeLabel(m))
+    else
+        status('已关闭：' .. modeLabel(m))
+    end
 end
 
 function openMode(m)
     panelMode = m
     applyPanel()
-    status('正在编辑：' .. modeLabel(m) .. '（单击按钮切换启用 / 停用）')
+    status('已选中：' .. modeLabel(m) .. '（右键可开启 / 关闭）')
 end
 
 function setMode(m)
