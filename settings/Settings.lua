@@ -242,10 +242,10 @@ local function applyHeight()
         end
     end
     local fy = cb + 18
-    -- Footer: button backgrounds sit at fy+1..fy+35 (34px high); the CenterCenter
-    -- text anchors stay at fy+18; Status Center at fy+12 with H=18. Reserve 14px
-    -- below the buttons => panel bottom = fy + 49 (unchanged).
-    local h = fy + 49
+    -- Footer: buttons moved 10px lower (bg fy+11..fy+45, CenterCenter text at
+    -- fy+28); the panel default height grows 10px so the 14px bottom margin stays.
+    -- Status is a 216x32 two-line block (ClipString=2), centred at fy+28.
+    local h = fy + 59
     setOpt('PanelBg', 'H', h)
     local rect = 'Rectangle 0,0,460,' .. h .. ',16'
     setOpt('PanelMask', 'Shape', rect .. ' | Fill Color 255,255,255,255 | StrokeWidth 0')
@@ -253,11 +253,11 @@ local function applyHeight()
     setOpt('PanelBorder', 'Shape', rect .. ' | Fill Color 0,0,0,0 | StrokeWidth 1 | Stroke Color ' .. PAL.boardBorder)
     setOpt('PanelBorder', 'Shape2', 'Rectangle 2,1,456,1,0 | Fill Color ' .. PAL.boardHighlight .. ' | StrokeWidth 0')
     setOpt('FootLine', 'Y', fy)
-    setOpt('Status', 'Y', fy + 12)
-    setOpt('OpenNoteBg', 'Y', fy + 1)
-    setOpt('CloseBg', 'Y', fy + 1)
-    setOpt('OpenNote', 'Y', fy + 18)
-    setOpt('Close', 'Y', fy + 18)
+    setOpt('Status', 'Y', fy + 28)
+    setOpt('OpenNoteBg', 'Y', fy + 11)
+    setOpt('CloseBg', 'Y', fy + 11)
+    setOpt('OpenNote', 'Y', fy + 28)
+    setOpt('Close', 'Y', fy + 28)
 end
 
 local ROW_PRE = { 'DayLabel', 'NBg', 'NBox', 'TBg', 'TBox' }
@@ -460,7 +460,7 @@ end
 function openMode(m)
     panelMode = m
     applyPanel()
-    status('已选中：' .. modeLabel(m) .. '（右键可开启 / 关闭）')
+    status('已选中：' .. modeLabel(m) .. '#CRLF#（右键可开启 / 关闭）')
 end
 
 function setMode(m)
