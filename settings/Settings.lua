@@ -242,9 +242,9 @@ local function applyHeight()
         end
     end
     local fy = cb + 18
-    -- Footer texts are anchor-aligned: buttons CenterCenter at fy+18 with H=30 end at
-    -- fy+33; Status Center at fy+12 with H=18 ends at fy+21. Reserve 16px below the
-    -- buttons => panel bottom = fy + 49 (not fy + 66 from a naive Y+H box).
+    -- Footer: button backgrounds sit at fy+1..fy+35 (34px high); the CenterCenter
+    -- text anchors stay at fy+18; Status Center at fy+12 with H=18. Reserve 14px
+    -- below the buttons => panel bottom = fy + 49 (unchanged).
     local h = fy + 49
     setOpt('PanelBg', 'H', h)
     local rect = 'Rectangle 0,0,460,' .. h .. ',16'
@@ -254,6 +254,8 @@ local function applyHeight()
     setOpt('PanelBorder', 'Shape2', 'Rectangle 2,1,456,1,0 | Fill Color ' .. PAL.boardHighlight .. ' | StrokeWidth 0')
     setOpt('FootLine', 'Y', fy)
     setOpt('Status', 'Y', fy + 12)
+    setOpt('OpenNoteBg', 'Y', fy + 1)
+    setOpt('CloseBg', 'Y', fy + 1)
     setOpt('OpenNote', 'Y', fy + 18)
     setOpt('Close', 'Y', fy + 18)
 end
@@ -282,8 +284,19 @@ local function paintPresets()
     end
 end
 
+local function paintFooter()
+    -- Footer actions follow the active tab theme, like SkRun / ModeClear.
+    local th = themeOf(currentTab)
+    setOpt('OpenNoteBg', 'Shape', 'Rectangle 0,0,116,34,9 | Fill Color 44,62,96,225 | StrokeWidth 1 | Stroke Color ' .. th.accent .. ',120')
+    setOpt('CloseBg', 'Shape', 'Rectangle 0,0,60,34,9 | Fill Color 44,62,96,225 | StrokeWidth 1 | Stroke Color ' .. th.accent .. ',120')
+    setOpt('OpenNote', 'FontColor', th.head)
+    setOpt('Close', 'FontColor', th.head)
+    for _, n in ipairs({ 'OpenNoteBg', 'CloseBg', 'OpenNote', 'Close' }) do SKIN:Bang('!UpdateMeter', n) end
+end
+
 local function applyTab()
     if currentTab == 'skland' and not skConfigured then currentTab = 'weather' end
+    paintFooter()
     local isW = currentTab == 'weather'
     local isA = currentTab == 'auto'
     local isK = currentTab == 'skland' and skConfigured
