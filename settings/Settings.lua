@@ -170,9 +170,9 @@ local function applyHeight()
             local rowBottom = 260 + (n - 1) * 28 + 26
             cb = rowBottom + 10 + 32
         elseif panelMode == 'interval' then
-            cb = 362
+            cb = 386
         else
-            cb = 318
+            cb = 348
         end
     end
     local fy = cb + 18
@@ -309,7 +309,7 @@ applyPanel = function(force)
         setOpt('SaveHint', 'X', 250); setOpt('SaveHint', 'W', 186)
     else
         local tnY, ttY
-        if panelMode == 'interval' then tnY, ttY, saveY = 240, 278, 330 else tnY, ttY, saveY = 202, 240, 286 end
+        if panelMode == 'interval' then tnY, ttY, saveY = 240, 278, 354 else tnY, ttY, saveY = 202, 240, 316 end
         setOpt('TNameLabel', 'Y', tnY + 15); setOpt('TNameBg', 'Y', tnY); setOpt('TNameInput', 'Y', tnY)
         setOpt('TTextLabel', 'Y', ttY + 16); setOpt('TTextBg', 'Y', ttY); setOpt('TTextInput', 'Y', ttY)
         setOpt('ModeClearBg', 'Shape', 'Rectangle 0,0,64,30,8 | Fill Color ' .. PAL.buttonBg .. ',255 | StrokeWidth 1 | Stroke Color ' .. PAL.accent .. ',50')
@@ -410,12 +410,13 @@ function saveAll()
         local tx = SKIN:GetVariable('t' .. i) or ''
         if nm ~= '' then out[#out + 1] = i .. '\t' .. nm .. '\t' .. tx end
     end
+    local function flat(v) return (tostring(v or ''):gsub('[\r\n]+', ' ')) end
     out[#out + 1] = '#interval ' .. math.max(1, tonumber(SKIN:GetVariable('intervalInput')) or 7)
     out[#out + 1] = '#tname ' .. (SKIN:GetVariable('tnameInput') or '')
-    out[#out + 1] = '#ttext ' .. (SKIN:GetVariable('ttextInput') or '')
+    out[#out + 1] = '#ttext ' .. flat(SKIN:GetVariable('ttextInput'))
     out[#out + 1] = '#dday ' .. math.max(1, math.min(31, tonumber(SKIN:GetVariable('ddayInput')) or 1))
     out[#out + 1] = '#dname ' .. (SKIN:GetVariable('tnameInput') or '')
-    out[#out + 1] = '#dtext ' .. (SKIN:GetVariable('ttextInput') or '')
+    out[#out + 1] = '#dtext ' .. flat(SKIN:GetVariable('ttextInput'))
     wr(AUTO, table.concat(out, '\r\n') .. '\r\n')
     SKIN:Bang('!CommandMeasure', 'NoteLua', 'reloadAuto()', 'FatFishNote')
     SKIN:Bang('!CommandMeasure', 'NoteLua', 'clearAllSkips()', 'FatFishNote')
@@ -551,6 +552,9 @@ end
 
 function syncVar(k, v)
     v = tostring(v or '')
+    -- The ÕýÎÄ editor is a wrapped TextEdit; auto-note records are single-line,
+    -- so any soft/hard line breaks are flattened to spaces before storing.
+    if k == 'ttextInput' then v = v:gsub('[\r\n]+', ' ') end
     SKIN:Bang('!SetVariable', k, v)
     if k == 'cycleInput' and currentTab == 'auto' then
         local n = tonumber(v)
