@@ -25,6 +25,7 @@ end
 function animeImport()
     -- 便签还没加载完就导入，会把整个文件写成 1 条（2026-10-28 的事故）
     if not BOOTED or count == 0 then return end
+    ensureToday()
     local d = readFileRaw(animePath())
     if not d then return end
     local list = {}

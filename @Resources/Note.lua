@@ -2786,14 +2786,28 @@ function menuEdit() if sel >= 1 then edit(sel) end end
 function menuRename() if sel >= 1 then rename(sel) end end
 
 -- ===== 日期 / AI / 天气 =====
-function dateTick()
-    if not booted then return end
+-- Single rollover gate: compare the stored date with today. Only a forward date change
+-- runs layout() then autoGen(); a one-day step is the normal midnight rollover, and
+-- larger steps (sleep/hibernate) still catch up. A backward clock change only relabels.
+function ensureToday()
+    if not booted then return false end
     local d = todayStr()
-    if d ~= toloday then
-        toloday = d
+    if d == toloday then return false end
+    local diff = dateDiff(toloday, d)
+    toloday = d
+    if diff > 0 then
+        log('day rollover ' .. tostring(diff) .. ' day(s): ' .. d)
         layout()
         autoGen()
+    elseif diff < 0 then
+        log('clock moved backward ' .. tostring(diff) .. ' day(s): ' .. d .. ' (no autoGen)')
+        layout()
     end
+    return true
+end
+
+function dateTick()
+    ensureToday()
 end
 
 local function readAI()
@@ -2805,6 +2819,7 @@ end
 function aiTick()
     local d = readAI()
     if not d or d == '' then return end
+    ensureToday()
     count = #notes
     local n, upd = 0, 0
     local cut = dateAdd(todayStr(), -4)
@@ -2844,6 +2859,7 @@ function aiTick()
 end
 
 function relayoutWeather()
+    ensureToday()
     layout()
 end
 local AUTO_FILE, AUTO_ALT
@@ -4337,6 +4353,7 @@ end
 -- ===== 森空岛签到导入（2026-11-27 恢复；源文件 GB18030，读字节写字节同编码）=====
 function signImport()
     if not BOOTED or count == 0 then return end
+    ensureToday()
     local f = io.open(resPath('skland_sign.txt'), 'rb')
     if not f then return end
     local d = f:read('*a'); f:close()
