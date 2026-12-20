@@ -10,7 +10,17 @@ local function resolvePaths()
 end
 pcall(resolvePaths)
 
-local PAL = { text='235,238,245', textDim='220,215,240', accent='176,158,255', accentBlue='120,220,255', buttonBg='72,87,150', white='255,255,255', boardBorder='255,255,255,36', boardHighlight='255,255,255,31' }
+local PAL = { text='235,238,245', textDim='220,215,240', accent='176,158,255', accentBlue='120,220,255', buttonBg='72,87,150', white='255,255,255', boardBorder='255,255,255,36', boardHighlight='255,255,255,31', themes={} }
+local THEME_VARS = {
+    weather = { bg='Card3Bg', stroke='Card3Stroke', accent='Card3Accent', head='Card3Head' },
+    auto = { bg='Card1Bg', stroke='Card1Stroke', accent='Card1Accent', head='Card1Head' },
+    skland = { bg='Card2Bg', stroke='Card2Stroke', accent='Card2Accent', head='Card2Head' },
+}
+local THEME_FALLBACK = {
+    weather = { bg='30,50,84,215', stroke='116,166,248,90', accent='116,166,248', head='230,238,251,245' },
+    auto = { bg='24,58,54,215', stroke='94,196,168,85', accent='94,196,168', head='229,243,239,245' },
+    skland = { bg='54,42,82,215', stroke='179,150,245,85', accent='179,150,245', head='239,235,249,245' },
+}
 local function loadPal()
     PAL.text = SKIN:GetVariable('TextMain') or PAL.text
     PAL.textDim = SKIN:GetVariable('TextDim') or PAL.textDim
@@ -20,7 +30,17 @@ local function loadPal()
     PAL.white = SKIN:GetVariable('LineWhite') or PAL.white
     PAL.boardBorder = SKIN:GetVariable('BoardBorder') or PAL.boardBorder
     PAL.boardHighlight = SKIN:GetVariable('BoardHighlight') or PAL.boardHighlight
+    for key, v in pairs(THEME_VARS) do
+        local fb = THEME_FALLBACK[key]
+        PAL.themes[key] = {
+            bg = SKIN:GetVariable(v.bg) or fb.bg,
+            stroke = SKIN:GetVariable(v.stroke) or fb.stroke,
+            accent = SKIN:GetVariable(v.accent) or fb.accent,
+            head = SKIN:GetVariable(v.head) or fb.head,
+        }
+    end
 end
+local function themeOf(key) return PAL.themes[key] or THEME_FALLBACK[key] end
 
 local PRESETS = { { '北京', 39.9042, 116.4074 }, { '杭州', 30.2741, 120.1551 }, { '太原', 37.8706, 112.5489 }, { '上海', 31.2304, 121.4737 }, { '广州', 23.1291, 113.2644 }, { '成都', 30.5728, 104.0668 } }
 local MODE_KEYS = { 'cycle', 'interval', 'date', 'monthly' }
@@ -77,7 +97,7 @@ for i = 1, 7 do
 end
 
 local SKLAND_M = { 'SkTitle', 'SkStateText', 'SkSwitch', 'SkInfoBg', 'SkConfigured', 'SkToday', 'SkInfo',
-    'SkRunBg', 'SkRun', 'SkRunHint', 'SkLine', 'SkNotes' }
+    'SkRunBg', 'SkRun', 'SkRunHint', 'SkNotesBg', 'SkNotes' }
 
 local function modeLabel(m)
     return ({ cycle = '周期循环', interval = '间隔单发', ['date'] = '日期单发', monthly = '月内循环' })[m] or m
@@ -115,12 +135,13 @@ local function writeSklandOn(on)
 end
 
 local function skPaint()
+    local sk = themeOf('skland')
     local configured = skConfigured
     local todayDone = false
     local d = configured and rd(SIGN) or nil
     if d and d:find(os.date('%Y-%m-%d'), 1, true) then todayDone = true end
     setOpt('SkStateText', 'Text', configured and (skOn and '已开启' or '已关闭') or '未配置')
-    setOpt('SkStateText', 'FontColor', configured and (skOn and (PAL.accent .. ',255') or (PAL.textDim .. ',200')) or '255,140,140,230')
+    setOpt('SkStateText', 'FontColor', configured and (skOn and (sk.accent .. ',255') or (PAL.textDim .. ',200')) or '255,140,140,230')
     setOpt('SkConfigured', 'Text', configured and '本机脚本：已配置（Python + 签到脚本）' or '本机脚本：未配置')
     if not configured then
         setOpt('SkToday', 'Text', '今日状态：未配置本地签到脚本')
@@ -131,11 +152,11 @@ local function skPaint()
     end
     local sh
     if configured and skOn then
-        sh = 'Rectangle 0,0,54,28,14 | Fill Color ' .. PAL.accent .. ',255 | StrokeWidth 1 | Stroke Color ' .. PAL.accent .. ',255'
+        sh = 'Rectangle 0,0,54,28,14 | Fill Color ' .. sk.accent .. ',255 | StrokeWidth 1 | Stroke Color ' .. sk.accent .. ',255'
         setOpt('SkSwitch', 'Shape', sh)
-        setOpt('SkSwitch', 'Shape2', 'Ellipse 41,14,9 | Fill Color 36,30,58,255')
+        setOpt('SkSwitch', 'Shape2', 'Ellipse 41,14,9 | Fill Color 22,24,38,255')
     else
-        sh = 'Rectangle 0,0,54,28,14 | Fill Color ' .. PAL.buttonBg .. ',255 | StrokeWidth 1 | Stroke Color ' .. PAL.accent .. ',80'
+        sh = 'Rectangle 0,0,54,28,14 | Fill Color 44,62,96,225 | StrokeWidth 1 | Stroke Color ' .. sk.accent .. ',80'
         setOpt('SkSwitch', 'Shape', sh)
         setOpt('SkSwitch', 'Shape2', 'Ellipse 13,14,9 | Fill Color 236,238,246,220')
     end
@@ -146,13 +167,19 @@ end
 -- ---------- tabs ----------
 local function paintTabs()
     if currentTab == 'skland' and not skConfigured then currentTab = 'weather' end
-    local tabs = { { bg = 'TabWeatherBg', txt = 'TabWeather', key = 'weather', w = 80 }, { bg = 'TabAutoBg', txt = 'TabAuto', key = 'auto', w = 124 }, { bg = 'TabSklandBg', txt = 'TabSkland', key = 'skland', w = 112 } }
+    local tabs = { { bg = 'TabWeatherBg', txt = 'TabWeather', key = 'weather', theme = 'weather', w = 80 }, { bg = 'TabAutoBg', txt = 'TabAuto', key = 'auto', theme = 'auto', w = 124 }, { bg = 'TabSklandBg', txt = 'TabSkland', key = 'skland', theme = 'skland', w = 112 } }
     for _, t in ipairs(tabs) do
         local hide = (t.key == 'skland' and not skConfigured)
         vis(t.bg, not hide); vis(t.txt, not hide)
         local on = (currentTab == t.key)
-        setOpt(t.bg, 'Shape', 'Rectangle 0,0,' .. t.w .. ',30,9 | Fill Color ' .. (on and (PAL.accent .. ',255') or (PAL.buttonBg .. ',255')) .. ' | StrokeWidth 1 | Stroke Color ' .. (on and (PAL.accent .. ',255') or (PAL.accent .. ',45')))
-        setOpt(t.txt, 'FontColor', on and '36,30,62,255' or (PAL.accent .. ',235'))
+        local th = themeOf(t.theme)
+        if on then
+            setOpt(t.bg, 'Shape', 'Rectangle 0,0,' .. t.w .. ',30,10 | Fill Color ' .. th.accent .. ',48 | StrokeWidth 1.3 | Stroke Color ' .. th.accent .. ',190')
+            setOpt(t.txt, 'FontColor', th.head)
+        else
+            setOpt(t.bg, 'Shape', 'Rectangle 0,0,' .. t.w .. ',30,10 | Fill Color 44,62,96,178 | StrokeWidth 1 | Stroke Color 255,255,255,26')
+            setOpt(t.txt, 'FontColor', '220,226,242,222')
+        end
     end
 end
 
@@ -163,18 +190,19 @@ local function applyHeight()
     if currentTab == 'weather' then
         cb = 336
     elseif currentTab == 'skland' then
-        cb = 384
+        cb = 399
     else
         local isTable = (panelMode == 'cycle' or panelMode == 'monthly')
         if isTable then
             local n = tonumber(SKIN:GetVariable('cycleInput')) or 2
             n = math.max(1, math.min(7, n))
-            local rowBottom = 260 + (n - 1) * 28 + 26
-            cb = rowBottom + 10 + 32
+            local rowBottom = 264 + (n - 1) * 28 + 26
+            local saveY = rowBottom + 10
+            cb = saveY + 34
         elseif panelMode == 'interval' then
-            cb = 386
+            cb = 394
         else
-            cb = 348
+            cb = 354
         end
     end
     local fy = cb + 18
@@ -204,12 +232,27 @@ local function parkRows()
     end
 end
 
+local function paintPresets()
+    local th = themeOf('weather')
+    local cur = tostring(SKIN:GetVariable('cityInput') or ''):gsub('^%s+', ''):gsub('%s+$', '')
+    for i, p in ipairs(PRESETS) do
+        if p[1] == cur then
+            setOpt('P' .. i .. 'Bg', 'Shape', 'Rectangle 0,0,62,30,9 | Fill Color ' .. th.accent .. ',52 | StrokeWidth 1.2 | Stroke Color ' .. th.accent .. ',195')
+            setOpt('P' .. i, 'FontColor', th.head)
+        else
+            setOpt('P' .. i .. 'Bg', 'Shape', 'Rectangle 0,0,62,30,9 | Fill Color 44,62,96,178 | StrokeWidth 1 | Stroke Color 255,255,255,26')
+            setOpt('P' .. i, 'FontColor', '220,226,242,232')
+        end
+    end
+end
+
 local function applyTab()
     if currentTab == 'skland' and not skConfigured then currentTab = 'weather' end
     local isW = currentTab == 'weather'
     local isA = currentTab == 'auto'
     local isK = currentTab == 'skland' and skConfigured
     showList(WEATHER, isW)
+    if isW then paintPresets() end
     showList(AUTO_M, false)
     parkRows()
     -- SaveAll/ModeClear move with the table; when leaving the auto tab their
@@ -245,7 +288,7 @@ function showRows(n)
     local isTable = (panelMode == 'cycle' or panelMode == 'monthly')
     for i = 1, 7 do
         local v = (i <= n) and (currentTab == 'auto') and isTable
-        local rowY = 260 + (i - 1) * 28
+        local rowY = 264 + (i - 1) * 28
         for _, pre in ipairs(ROW_PRE) do
             local nm = pre .. i
             if v then
@@ -261,21 +304,33 @@ function showRows(n)
 end
 
 local function paintButtons()
+    local th = themeOf('auto')
     local btns = { { 'ModeCycle', 'cycle' }, { 'ModeInterval', 'interval' }, { 'ModeDate', 'date' }, { 'ModeMonth', 'monthly' } }
     for _, k in ipairs(btns) do
         local m = k[2]
         local on = modeOn[m]
         local editing = (panelMode == m)
-        local fill = on and (PAL.accent .. ',255') or (PAL.buttonBg .. ',255')
-        local stroke = editing and (on and '255,255,255,210' or (PAL.accent .. ',255')) or (on and (PAL.accent .. ',120') or (PAL.accent .. ',40'))
-        setOpt(k[1] .. 'Bg', 'Shape', 'Rectangle 0,0,96,28,9 | Fill Color ' .. fill .. ' | StrokeWidth ' .. (editing and 2 or 1) .. ' | Stroke Color ' .. stroke)
-        setOpt(k[1], 'FontColor', on and '36,30,62,255' or (PAL.accent .. ',235'))
+        local fill, stroke, sw, fc
+        if on then
+            fill = th.accent .. ',52'
+            stroke = editing and '255,255,255,235' or (th.accent .. ',195')
+            sw = editing and 2 or 1.2
+            fc = th.head
+        else
+            fill = editing and '44,62,96,210' or '44,62,96,178'
+            stroke = editing and '255,255,255,235' or '255,255,255,26'
+            sw = editing and 2 or 1
+            fc = editing and (th.accent .. ',255') or '222,228,242,232'
+        end
+        setOpt(k[1] .. 'Bg', 'Shape', 'Rectangle 0,0,96,30,9 | Fill Color ' .. fill .. ' | StrokeWidth ' .. sw .. ' | Stroke Color ' .. stroke)
+        setOpt(k[1], 'FontColor', fc)
     end
 end
 
 -- Build all positions/visibility for the auto-notes page. If `force` is false the
 -- page is not active and everything stays hidden (prevents leaks onto other tabs).
 applyPanel = function(force)
+    local th = themeOf('auto')
     local isTable = (panelMode == 'cycle' or panelMode == 'monthly')
     local baseOn = (panelMode == 'cycle' or panelMode == 'interval')
     local onText = not isTable
@@ -305,26 +360,26 @@ applyPanel = function(force)
     if isTable then
         local n = tonumber(SKIN:GetVariable('cycleInput')) or 2
         n = math.max(1, math.min(7, n))
-        local rowBottom = 260 + (n - 1) * 28 + 26
+        local rowBottom = 264 + (n - 1) * 28 + 26
         saveY = rowBottom + 10
         showRows(n)
-        setOpt('ModeClearBg', 'Shape', 'Rectangle 0,0,64,32,8 | Fill Color ' .. PAL.buttonBg .. ',255 | StrokeWidth 1 | Stroke Color ' .. PAL.accent .. ',50')
+        setOpt('ModeClearBg', 'Shape', 'Rectangle 0,0,64,34,9 | Fill Color 44,62,96,225 | StrokeWidth 1 | Stroke Color ' .. th.accent .. ',120')
         setOpt('ModeClearBg', 'X', 172); setOpt('ModeClearBg', 'Y', saveY)
-        setOpt('ModeClear', 'X', 204); setOpt('ModeClear', 'Y', saveY + 16); setOpt('ModeClear', 'W', 64); setOpt('ModeClear', 'H', 32)
-        setOpt('ModeClear', 'FontSize', 9)
+        setOpt('ModeClear', 'X', 204); setOpt('ModeClear', 'Y', saveY + 17); setOpt('ModeClear', 'W', 64); setOpt('ModeClear', 'H', 34)
+        setOpt('ModeClear', 'FontSize', 10); setOpt('ModeClear', 'FontColor', th.head)
         setOpt('SaveHint', 'X', 250); setOpt('SaveHint', 'W', 186)
     else
         local tnY, ttY
-        if panelMode == 'interval' then tnY, ttY, saveY = 240, 278, 354 else tnY, ttY, saveY = 202, 240, 316 end
-        setOpt('TNameLabel', 'Y', tnY + 15); setOpt('TNameBg', 'Y', tnY); setOpt('TNameInput', 'Y', tnY)
+        if panelMode == 'interval' then tnY, ttY, saveY = 244, 284, 360 else tnY, ttY, saveY = 204, 244, 320 end
+        setOpt('TNameLabel', 'Y', tnY + 17); setOpt('TNameBg', 'Y', tnY); setOpt('TNameInput', 'Y', tnY)
         setOpt('TTextLabel', 'Y', ttY + 16); setOpt('TTextBg', 'Y', ttY); setOpt('TTextInput', 'Y', ttY)
-        setOpt('ModeClearBg', 'Shape', 'Rectangle 0,0,64,30,8 | Fill Color ' .. PAL.buttonBg .. ',255 | StrokeWidth 1 | Stroke Color ' .. PAL.accent .. ',50')
+        setOpt('ModeClearBg', 'Shape', 'Rectangle 0,0,64,34,9 | Fill Color 44,62,96,225 | StrokeWidth 1 | Stroke Color ' .. th.accent .. ',120')
         setOpt('ModeClearBg', 'X', 334); setOpt('ModeClearBg', 'Y', tnY)
-        setOpt('ModeClear', 'X', 366); setOpt('ModeClear', 'Y', tnY + 15); setOpt('ModeClear', 'W', 64); setOpt('ModeClear', 'H', 30)
-        setOpt('ModeClear', 'FontSize', 9)
+        setOpt('ModeClear', 'X', 366); setOpt('ModeClear', 'Y', tnY + 17); setOpt('ModeClear', 'W', 64); setOpt('ModeClear', 'H', 34)
+        setOpt('ModeClear', 'FontSize', 10); setOpt('ModeClear', 'FontColor', th.head)
         setOpt('SaveHint', 'X', 174); setOpt('SaveHint', 'W', 262)
     end
-    setOpt('SaveAllBg', 'Y', saveY); setOpt('SaveAll', 'Y', saveY + 16); setOpt('SaveHint', 'Y', saveY + 16)
+    setOpt('SaveAllBg', 'Y', saveY); setOpt('SaveAll', 'Y', saveY + 17); setOpt('SaveHint', 'Y', saveY + 17)
     setOpt('ModeEditHint', 'Text', '当前编辑：' .. modeLabel(panelMode) .. ' · 左键选中 · 右键开关')
     paintButtons()
     applyHeight()
@@ -436,6 +491,7 @@ function preset(i)
     pcall(resolvePaths)
     setVar('cityInput', p[1]); setText('CityInput', p[1])
     wr(CITY, p[1] .. '|' .. p[2] .. '|' .. p[3] .. '\r\n')
+    paintPresets()
     SKIN:Bang('!CommandMeasure', 'WeatherLua', "lookup('" .. p[1] .. "')", 'FatFishNote')
     SKIN:Bang('!Refresh', 'FatFishNote')
     status('城市已切换为 ' .. p[1])
@@ -450,6 +506,7 @@ function saveCity()
         if p[1] == name then la, lo = tostring(p[2]), tostring(p[3]) end
     end
     wr(CITY, name .. '|' .. la .. '|' .. lo .. '\r\n')
+    paintPresets()
     SKIN:Bang('!CommandMeasure', 'WeatherLua', "lookup('" .. name .. "')", 'FatFishNote')
     SKIN:Bang('!Refresh', 'FatFishNote')
     if la == '0' then status('已保存：' .. name .. '（自定义城市依赖在线地理编码）') else status('已保存并刷新：' .. name) end

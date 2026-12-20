@@ -39,3 +39,7 @@ BoardPurple=0,0 | 92,62,130,115 ; 0.0 | 92,62,130,0 ; 0.72 | 92,62,130,0 ; 1.0
 BoardBlue=0,0 | 45,75,110,115 ; 0.0 | 45,75,110,0 ; 0.70 | 45,75,110,0 ; 1.0
 BoardBorder=255,255,255,36
 BoardHighlight=255,255,255,31
+
+; --- soft tints for settings secondary cards (same hues as Card1-4) ---
+Card2BgSoft=54,42,82,130
+Card2StrokeSoft=179,150,245,58
