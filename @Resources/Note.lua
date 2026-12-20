@@ -1199,6 +1199,30 @@ autoReset = function()
 end
 
 function autoScrollTick()
+    local calMoving = calAnim and calAnim.active
+    if calHovering or calMoving then
+        calSpin = (calSpin or 0) + (calMoving and 5.5 or 2.6)
+    end
+    if calMoving then
+        local p = (os.clock() - calAnim.t0) / (calAnim.dur or 0.42)
+        if p < 0 then p = 0 elseif p > 1 then p = 1 end
+        local sn = math.sin(math.rad(90 * p))
+        calMove = calAnim.from + (calAnim.to - calAnim.from) * sn
+        local finished = false
+        if p >= 1 then
+            calMove = calAnim.to
+            calAnim.active = false
+            calExpanded = calAnim.to > 52
+            finished = true
+        end
+        layoutCalendar()
+        if finished then updateCalToggle() end
+        updateCalSpin()
+        SKIN:Bang('!Redraw')
+    elseif calHovering then
+        updateCalSpin()
+        SKIN:Bang('!Redraw')
+    end
 
     -- ÊÕ²ØÐÇ±êÁ°äô
     if FAVP.t >= 0 then
@@ -1452,6 +1476,273 @@ local function zoneDashPeriod(w, h)
     return (P / N) / 2
 end
 
+
+-- ===== Calendar: compact 3-week view + original full month (C5 page-turn) =====
+calExpanded = false
+calMove = 0
+calAnim = { active = false, step = 0, dir = 1, total = 14 }
+calHovering = false
+calSpin = -90
+
+function updateCalToggle()
+    local s = scale
+    local cx, cy = rnd(220 * s), rnd(52 * s)
+    local r = math.max(8, rnd(15 * s))
+    local hov = calHovering or (calAnim and calAnim.active)
+    local acc = C.accent
+    local fillA = hov and 62 or 36
+    local strokeA = hov and 208 or 136
+    local parts = {}
+    parts[#parts + 1] = 'Ellipse ' .. cx .. ',' .. cy .. ',' .. r .. ',' .. r
+        .. ' | Fill Color ' .. acc .. ',' .. fillA .. ' | StrokeWidth 1 | Stroke Color ' .. acc .. ',' .. strokeA
+    -- custom icon: a tiny calendar page. compact = 3 week bars; full = 4x3 month dots
+    local pw, ph = rnd(15 * s), rnd(15 * s)
+    local px, py = rnd(cx - pw / 2), rnd(cy - ph / 2)
+    parts[#parts + 1] = 'Rectangle ' .. px .. ',' .. py .. ',' .. pw .. ',' .. ph .. ',' .. math.max(1, rnd(3.5 * s))
+        .. ' | Fill Color 0,0,0,0 | StrokeWidth ' .. math.max(1, rnd(1.1 * s)) .. ' | Stroke Color ' .. acc .. ',' .. (hov and 240 or 196)
+    if calExpanded then
+        for gy = -1, 1 do
+            for gx = -1.5, 1.5, 1 do
+                local dx = rnd(cx + gx * 3.25 * s)
+                local dy = rnd(cy + gy * 3.25 * s)
+                local dr = math.max(1, rnd(1.35 * s))
+                parts[#parts + 1] = 'Ellipse ' .. dx .. ',' .. dy .. ',' .. dr .. ',' .. dr .. ' | Fill Color ' .. acc .. ',242 | StrokeWidth 0'
+            end
+        end
+    else
+        local widths = { 9, 10.5, 8.5 }
+        for bi = 1, 3 do
+            local bw = rnd(widths[bi] * s)
+            local bh = math.max(1, rnd(1.9 * s))
+            local bx = rnd(cx - bw / 2)
+            local by = rnd(cy + (bi - 2) * 3.4 * s - bh / 2)
+            parts[#parts + 1] = 'Rectangle ' .. bx .. ',' .. by .. ',' .. bw .. ',' .. bh .. ',' .. math.max(1, rnd(0.95 * s))
+                .. ' | Fill Color ' .. acc .. ',242 | StrokeWidth 0'
+        end
+    end
+    for k = 1, 18 do
+        local key = (k == 1) and 'Shape' or ('Shape' .. k)
+        setOpt('CalToggle', key, parts[k] or '')
+    end
+    SKIN:Bang('!UpdateMeter', 'CalToggle')
+    if calHovering then
+        setOpt('CalHint', 'X', rnd(245 * s)); setOpt('CalHint', 'Y', rnd(52 * s))
+        setOpt('CalHint', 'FontSize', rnd(8 * s))
+        setOpt('CalHint', 'Text', calExpanded and 'ÊÕÆðÎªÈýÖÜ' or 'Õ¹¿ªÈ«ÔÂ')
+        show('CalHint')
+        SKIN:Bang('!UpdateMeter', 'CalHint')
+    else
+        hide('CalHint')
+    end
+end
+
+function updateCalSpin()
+    local s = scale
+    local active = calHovering or (calAnim and calAnim.active)
+    if not active then
+        hide('CalSpin')
+        SKIN:Bang('!UpdateMeter', 'CalSpin')
+        return
+    end
+    local cx, cy = rnd(220 * s), rnd(52 * s)
+    local r = math.max(8, rnd(15 * s))
+    local ang = math.rad(calSpin or 0)
+    local rr = r * 0.90
+    local dx, dy = cx + rr * math.cos(ang), cy + rr * math.sin(ang)
+    local dr = math.max(1, rnd(2.3 * s))
+    setOpt('CalSpin', 'Shape', 'Ellipse ' .. rnd(dx) .. ',' .. rnd(dy) .. ',' .. dr .. ',' .. dr .. ' | Fill Color ' .. C.accent .. ',245 | StrokeWidth 0')
+    show('CalSpin')
+    SKIN:Bang('!UpdateMeter', 'CalSpin')
+end
+
+function calHover(on)
+    calHovering = (tonumber(on) or 0) ~= 0
+    if calHovering then calSpin = calSpin or -90 end
+    updateCalToggle()
+    updateCalSpin()
+    SKIN:Bang('!Redraw')
+end
+
+function calToggle()
+    if calAnim and calAnim.active then return end
+    local to = not calExpanded
+    calExpanded = to
+    calAnim = { active = true, t0 = os.clock(), from = calMove, to = (to and 104 or 0), dir = to and 1 or -1, dur = 0.42 }
+    updateCalToggle()
+end
+
+function calWheel(d)
+    if calAnim and calAnim.active then return end
+    d = tonumber(d) or 0
+    if d > 0 and not calExpanded then calToggle()
+    elseif d < 0 and calExpanded then calToggle() end
+end
+
+function layoutCalendar()
+    local s = scale
+    local offC = -calMove * s
+    local offF = (104 - calMove) * s
+    -- clipping viewport (container) for both calendar sheets; the toggle button lives outside it
+    setOpt('CalViewport', 'Shape', 'Rectangle ' .. rnd(20 * s) .. ',0,' .. rnd(180 * s) .. ',' .. rnd(104 * s) .. ' | Fill Color 0,0,0,255 | StrokeWidth 0')
+    show('CalViewport')
+    SKIN:Bang('!UpdateMeter', 'CalViewport')
+
+    local names = { 'Ò»', '¶þ', 'Èý', 'ËÄ', 'Îå', 'Áù', 'ÈÕ' }
+    local cw, gap = 22, 2
+    local x0 = 28
+
+    -- ---------- original full-month sheet (moved down/up as the incoming/outgoing page) ----------
+    local first = tonumber(SKIN:GetMeasure('LunarFirst'):GetStringValue()) or 1
+    local last = tonumber(SKIN:GetMeasure('LunarLast'):GetStringValue()) or 30
+    if last > 31 then last = 31 end
+    local blanks = (first - 1) % 7
+    local nrows = math.ceil((blanks + last) / 7)
+    local ch = 14
+    local gapY = 2
+    local hdrH = 12
+    local y0
+    if nrows >= 6 then
+        hdrH = 8; ch = 11; gapY = 1; y0 = 10
+    else
+        if nrows == 5 then ch = 14 end
+        local H0 = hdrH + nrows * ch + (nrows - 1) * gapY
+        if nrows == 5 then
+            y0 = 10
+        else
+            y0 = math.floor((104 - H0) / 2)
+            if y0 < 6 then y0 = 6 end
+        end
+        if y0 + H0 > 104 then y0 = 104 - H0 end
+    end
+    local today = tonumber(SKIN:GetVariable('D')) or tonumber(os.date('%d'))
+    for i = 0, 6 do
+        local m = 'CalW' .. i
+        setOpt(m, 'X', rnd((x0 + i * (cw + gap) + cw / 2) * s))
+        setOpt(m, 'Y', rnd((y0 + hdrH / 2) * s) + 5 - rnd(7 * s) + rnd(offF))
+        setOpt(m, 'FontSize', rnd(8 * s))
+        setOpt(m, 'Text', names[i + 1])
+        show(m)
+    end
+    local marks = {}
+    for d = 1, 31 do
+        local m = 'CalDay' .. (d - 1)
+        if d <= last then
+            local pos = blanks + d - 1
+            local col = pos % 7
+            local row = math.floor(pos / 7)
+            local dx = (x0 + col * (cw + gap) + cw / 2) * s
+            local dy = (y0 + hdrH + row * (ch + gapY) + ch / 2) * s + 10 - rnd(7 * s) + offF
+            local isToday = (d == today)
+            local ax, ay = rnd(dx), rnd(dy)
+            local fs = rnd(8 * s)
+            setOpt(m, 'X', ax); setOpt(m, 'Y', ay)
+            setOpt(m, 'FontSize', fs)
+            setOpt(m, 'FontColor', isToday and (C.accent .. ',255') or ('' .. C.text .. ',220'))
+            setOpt(m, 'FontWeight', isToday and 600 or 400)
+            setOpt(m, 'Text', tostring(d))
+            show(m)
+            if isToday then
+                local bw = rnd(cw * s)
+                local bh = rnd((ch + (nrows >= 6 and 1 or 4)) * s)
+                local br = math.min(rnd(5 * s), math.floor(bh / 2))
+                local tx, ty = ax + 0.5 * s, ay + (GLYPH_DY[fs] or 0)
+                marks[#marks + 1] = 'Rectangle ' .. rnd(tx - bw / 2) .. ',' .. rnd(ty - bh / 2) .. ',' .. bw .. ',' .. bh .. ',' .. br
+                    .. ' | Fill Color ' .. C.accent .. ',60 | StrokeWidth ' .. math.max(1, rnd(1 * s)) .. ' | Stroke Color ' .. C.accent .. ',110'
+            end
+        else
+            hide(m)
+        end
+    end
+    for i = 1, 40 do
+        local key = (i == 1) and 'Shape' or ('Shape' .. i)
+        setOpt('CalMarks', key, i <= #marks and marks[i] or '')
+    end
+    show('CalMarks')
+
+    -- ---------- compact sheet: big month block over 3-week window ----------
+    local monthNum = tonumber(SKIN:GetMeasure('Month'):GetStringValue()) or tonumber(os.date('%m')) or 1
+    local yearNum = tonumber(SKIN:GetVariable('Y')) or tonumber(os.date('%Y')) or 2026
+    setOpt('CalMonthBig', 'X', rnd(28 * s))
+    setOpt('CalMonthBig', 'Y', rnd(31 * s + offC))
+    setOpt('CalMonthBig', 'FontSize', rnd(18 * s))
+    setOpt('CalMonthBig', 'Text', tostring(monthNum) .. 'ÔÂ')
+    setOpt('CalMonthBig', 'FontColor', C.text .. ',255')
+    show('CalMonthBig')
+    setOpt('CalYearSmall', 'X', rnd(194 * s))
+    setOpt('CalYearSmall', 'Y', rnd(31 * s + offC))
+    setOpt('CalYearSmall', 'FontSize', rnd(8 * s))
+    setOpt('CalYearSmall', 'Text', tostring(yearNum))
+    setOpt('CalYearSmall', 'FontColor', C.text .. ',150')
+    show('CalYearSmall')
+    setOpt('CalRule', 'X', rnd(28 * s))
+    setOpt('CalRule', 'Y', rnd(35 * s + offC))
+    setOpt('CalRule', 'Shape', 'Rectangle 0,0,' .. rnd(166 * s) .. ',' .. math.max(1, rnd(1 * s)) .. ' | Fill Color 255,255,255,40 | StrokeWidth 0')
+    show('CalRule')
+
+    for i = 0, 6 do
+        local m = 'CalCW' .. i
+        setOpt(m, 'X', rnd((x0 + i * (cw + gap) + cw / 2) * s))
+        setOpt(m, 'Y', rnd(44 * s + offC))
+        setOpt(m, 'FontSize', rnd(8 * s))
+        setOpt(m, 'Text', names[i + 1])
+        show(m)
+    end
+
+    -- current week (Mon-Sun) +/- one week; today is always in the middle row
+    local ty, tm, td = todayStr():match('(%d+)-(%d+)-(%d+)')
+    local ttime = os.time({ year = tonumber(ty), month = tonumber(tm), day = tonumber(td), hour = 12 })
+    local wday = tonumber(os.date('%w', ttime)) or 1
+    local monIdx = (wday + 6) % 7
+    local start = dateAdd(todayStr(), -(monIdx + 7))
+    local curMonthKey = currentMonthKey()
+    local fs = rnd(8 * s)
+    local cmarks = {}
+    for r = 0, 2 do
+        for c = 0, 6 do
+            local idx = r * 7 + c
+            local m = 'CalCD' .. idx
+            local ds = dateAdd(start, idx)
+            local dd = tonumber(ds:sub(9, 10)) or 1
+            local dm = ds:sub(6, 7)
+            local cx = rnd((x0 + c * (cw + gap) + cw / 2) * s)
+            local cy = rnd((57 + r * 16) * s + offC)
+            local isToday = (ds == todayStr())
+            setOpt(m, 'X', cx); setOpt(m, 'Y', cy)
+            setOpt(m, 'FontSize', fs)
+            if isToday then
+                setOpt(m, 'FontColor', C.accent .. ',255')
+                setOpt(m, 'FontWeight', 600)
+            elseif ds:sub(1, 7) ~= curMonthKey then
+                setOpt(m, 'FontColor', C.text .. ',88')
+                setOpt(m, 'FontWeight', 400)
+            elseif r == 1 then
+                setOpt(m, 'FontColor', C.text .. ',220')
+                setOpt(m, 'FontWeight', 400)
+            else
+                setOpt(m, 'FontColor', C.text .. ',170')
+                setOpt(m, 'FontWeight', 400)
+            end
+            setOpt(m, 'Text', tostring(dd))
+            show(m)
+            if isToday then
+                local bw, bh = rnd(22 * s), rnd(18 * s)
+                local br = math.min(rnd(5 * s), math.floor(bh / 2))
+                local tx, tyy = cx + 0.5 * s, cy + (GLYPH_DY[fs] or 0)
+                cmarks[#cmarks + 1] = 'Rectangle ' .. rnd(tx - bw / 2) .. ',' .. rnd(tyy - bh / 2) .. ',' .. bw .. ',' .. bh .. ',' .. br
+                    .. ' | Fill Color ' .. C.accent .. ',60 | StrokeWidth ' .. math.max(1, rnd(1 * s)) .. ' | Stroke Color ' .. C.accent .. ',110'
+            end
+        end
+    end
+    for i = 1, 4 do
+        local key = (i == 1) and 'Shape' or ('Shape' .. i)
+        setOpt('CalCMarks', key, i <= #cmarks and cmarks[i] or '')
+    end
+    show('CalCMarks')
+
+    show('CalToggle')
+    SKIN:Bang('!UpdateMeterGroup', 'CalAll')
+end
+
 layout = function()
     autoReset()
     local margin, cardW, gapX, header, gapY, bottom, ch = metrics()
@@ -1593,87 +1884,9 @@ layout = function()
     marqueeMeasure()
     SKIN:Bang('!UpdateMeter', 'WeatherText')
     show('LunarLine')
-    -- ÔÂÀú£º¹Ì¶¨³ß´ç£¨¸ñ 26x15£¬¼ä¾à 2£¬7 ÁÐ£©
-    local first = tonumber(SKIN:GetMeasure('LunarFirst'):GetStringValue()) or 1
-    local last = tonumber(SKIN:GetMeasure('LunarLast'):GetStringValue()) or 30
-    if last > 31 then last = 31 end
-    local blanks = (first - 1) % 7
-    local nrows = math.ceil((blanks + last) / 7)
-    local cw, ch, gap = 22, 15, 2
-    local hdrH = 12
-    local y0
-    if nrows >= 6 then
-        hdrH = 8
-        ch = 11
-        gap = 1
-        y0 = 10
-    else
-        if nrows == 5 then ch = 14 end
-        local H0 = hdrH + nrows * ch + (nrows - 1) * gap
-        if nrows == 5 then
-            y0 = 10
-        else
-            y0 = math.floor((104 - H0) / 2)
-            if y0 < 6 then y0 = 6 end
-        end
-        if y0 + H0 > 104 then y0 = 104 - H0 end
-    end
-    local totalH = hdrH + nrows * ch + (nrows - 1) * gap
-    local x0 = 28
-    if nrows >= 6 then
-        -- SKIN:Bang('!Log', string.format('CAL6 nrows=%d blanks=%d last=%d cw=%d ch=%d hdrH=%d gap=%d totalH=%d y0=%d', nrows, blanks, last, cw, ch, hdrH, gap, totalH, y0), 'Notice')
-    end
-    local today = tonumber(SKIN:GetVariable('D')) or 1
-    local marks = {}
-    local names = { 'Ò»', '¶þ', 'Èý', 'ËÄ', 'Îå', 'Áù', 'ÈÕ' }
-    for i = 0, 6 do
-        setOpt('CalW' .. i, 'X', rnd((x0 + i * (cw + gap) + cw / 2) * scale))
-        setOpt('CalW' .. i, 'Y', rnd((y0 + hdrH / 2) * scale) + 5 - rnd(7 * scale))
-        setOpt('CalW' .. i, 'FontSize', rnd(8 * scale))
-        setOpt('CalW' .. i, 'Text', names[i + 1])
-        show('CalW' .. i)
-    end
-    for d = 1, 31 do
-        local m = 'CalDay' .. (d - 1)
-        if d <= last then
-            local pos = blanks + d - 1
-            local col = pos % 7
-            local row = math.floor(pos / 7)
-            local dx = (x0 + col * (cw + gap) + cw / 2) * scale
-            local dy = (y0 + hdrH + row * (ch + gap) + ch / 2) * scale + 10 - rnd(7 * scale)
-            local isToday = (d == today)
-            local ax, ay = rnd(dx), rnd(dy)   -- æ–‡å­—é”šç‚¹å–æ•´åŽå†ç”¨æ¥å¯¹ä¸­å¿ƒ
-            local fs = rnd(8 * scale)
-            setOpt(m, 'X', ax); setOpt(m, 'Y', ay)
-            setOpt(m, 'FontSize', fs)
-            setOpt(m, 'FontColor', isToday and (C.accent .. ',255') or ('' .. C.text .. ',220'))
-            setOpt(m, 'FontWeight', isToday and 600 or 400)
-            setOpt(m, 'Text', tostring(d))
-            show(m)
-            local hol = cnFor(currentMonthKey(), d)
-            if isToday then
-                -- ä»Šæ—¥ï¼šAccent èƒ¶å›Šåº• + æ·±è‰²æ•°å­—ã€‚
-                -- xï¼šå­—å½¢ bbox ä¸­å¿ƒçº¦åœ¨ ax + 0.5*scaleï¼›
-                -- yï¼šCenterCenter é”šçš„æ˜¯å­—æ¡†ï¼Œå¯è§å­—å½¢ä¸­å¿ƒéš FontSize æœ‰ 0.5~2.5px çš„åå·®ï¼Œ
-                --    ç”¨ GLYPH_DY[fs]ï¼ˆæœ¬æœº Microsoft YaHei UI å®žæµ‹ï¼‰ï¼›ç›´æŽ¥æŒ‰å­—æ¡†ä¸­å¿ƒæ‘†ä¼šåé«˜ã€‚
-                -- é«˜åº¦ï¼š5 è¡Œæœˆä»½ 18ï¼ˆä¸Šä¸‹å„ç•™ 5pxï¼Œä¸Žä¸Šä¸‹è¡Œå„ç•™ 3pxï¼‰ï¼›6 è¡Œæœˆä»½ ch=11ï¼Œæ”¶æˆ 12ã€‚
-                local bw = rnd(cw * scale)
-                local bh = rnd((ch + (nrows >= 6 and 1 or 4)) * scale)
-                local br = math.min(rnd(5 * scale), math.floor(bh / 2))
-                local tx, ty = ax + 0.5 * scale, ay + (GLYPH_DY[fs] or 0)
-                marks[#marks + 1] = 'Rectangle ' .. rnd(tx - bw / 2) .. ',' .. rnd(ty - bh / 2) .. ',' .. bw .. ',' .. bh .. ',' .. br
-                    .. ' | Fill Color ' .. C.accent .. ',60 | StrokeWidth ' .. math.max(1, rnd(1 * scale)) .. ' | Stroke Color ' .. C.accent .. ',110'
-            end
-        else
-            hide(m)
-        end
-    end
-    for i = 1, 40 do local key = (i == 1) and 'Shape' or ('Shape' .. i); setOpt('CalMarks', key, i <= #marks and marks[i] or '') end
-    show('CalMarks')
-    if nrows >= 6 then
-        local w0 = SKIN:GetMeter('CalW0')
-        -- SKIN:Bang('!Log', string.format('CAL6 CalW0 x=%s y=%s expectX=%d expectY=%d winH=%s', tostring(w0:GetX(true)), tostring(w0:GetY(true)), rnd((x0 + cw / 2) * scale), rnd((y0 + hdrH / 2) * scale), tostring(SKIN:GetVariable('SH'))), 'Notice')
-    end
+    layoutCalendar()
+    updateCalToggle()
+    updateCalSpin()
     -- ÁÐÍ·ÓëÏß
     local chh = rnd(40 * scale)
     local topBar = rnd(104 * scale)
