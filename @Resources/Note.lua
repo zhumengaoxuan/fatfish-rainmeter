@@ -1580,7 +1580,7 @@ end
 
 function layoutCalendar()
     local s = scale
-    local offC = -calMove * s
+    local offC = -calMove * s + 5 * s   -- compact sheet sits 5px lower than before
     local offF = (104 - calMove) * s
     -- clipping viewport (container) for both calendar sheets; the toggle button lives outside it
     setOpt('CalViewport', 'Shape', 'Rectangle ' .. rnd(20 * s) .. ',0,' .. rnd(180 * s) .. ',' .. rnd(104 * s) .. ' | Fill Color 0,0,0,255 | StrokeWidth 0')
@@ -1663,13 +1663,13 @@ function layoutCalendar()
     local monthNum = tonumber(SKIN:GetMeasure('Month'):GetStringValue()) or tonumber(os.date('%m')) or 1
     local yearNum = tonumber(SKIN:GetVariable('Y')) or tonumber(os.date('%Y')) or 2026
     setOpt('CalMonthBig', 'X', rnd(28 * s))
-    setOpt('CalMonthBig', 'Y', rnd(31 * s + offC))
+    setOpt('CalMonthBig', 'Y', rnd(36 * s + offC))
     setOpt('CalMonthBig', 'FontSize', rnd(18 * s))
     setOpt('CalMonthBig', 'Text', tostring(monthNum) .. 'ÔÂ')
     setOpt('CalMonthBig', 'FontColor', C.text .. ',255')
     show('CalMonthBig')
     setOpt('CalYearSmall', 'X', rnd(194 * s))
-    setOpt('CalYearSmall', 'Y', rnd(31 * s + offC))
+    setOpt('CalYearSmall', 'Y', rnd(36 * s + offC))
     setOpt('CalYearSmall', 'FontSize', rnd(8 * s))
     setOpt('CalYearSmall', 'Text', tostring(yearNum))
     setOpt('CalYearSmall', 'FontColor', C.text .. ',150')
