@@ -131,7 +131,7 @@ function renderSwatch()
         SKIN:Bang('!UpdateMeter', 'SwRing' .. k)
     end
     local cx = 64 + (CURTHEME - 1) * 32
-    setOpt('SwCheck', 'X', cx); setOpt('SwCheck', 'Y', 64)
+    setOpt('SwCheck', 'X', cx); setOpt('SwCheck', 'Y', 74)
     SKIN:Bang('!ShowMeter', 'SwCheck'); SKIN:Bang('!UpdateMeter', 'SwCheck')
 end
 
@@ -155,7 +155,7 @@ function render()
     end
     if curIdx then
         local tx = 20 + (curIdx % 4) * 74
-        local ty = 98 + math.floor(curIdx / 4) * 74
+        local ty = 108 + math.floor(curIdx / 4) * 74
         setOpt('PickCheckBg', 'X', tx + 49); setOpt('PickCheckBg', 'Y', ty + 1)
         setOpt('PickCheckMark', 'X', tx + 57); setOpt('PickCheckMark', 'Y', ty + 9)
         SKIN:Bang('!ShowMeter', 'PickCheckBg'); SKIN:Bang('!ShowMeter', 'PickCheckMark')
