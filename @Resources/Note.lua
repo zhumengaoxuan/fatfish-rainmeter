@@ -1586,6 +1586,10 @@ function layoutCalendar()
     setOpt('CalViewport', 'Shape', 'Rectangle ' .. rnd(20 * s) .. ',0,' .. rnd(180 * s) .. ',' .. rnd(104 * s) .. ' | Fill Color 0,0,0,255 | StrokeWidth 0')
     show('CalViewport')
     SKIN:Bang('!UpdateMeter', 'CalViewport')
+    -- transparent hit area over the whole calendar (click = toggle, same as the round button; wheel also works)
+    setOpt('CalClick', 'Shape', 'Rectangle ' .. rnd(20 * s) .. ',0,' .. rnd(180 * s) .. ',' .. rnd(104 * s) .. ' | Fill Color 0,0,0,1 | StrokeWidth 0')
+    show('CalClick')
+    SKIN:Bang('!UpdateMeter', 'CalClick')
 
     local names = { '一', '二', '三', '四', '五', '六', '日' }
     local cw, gap = 22, 2
