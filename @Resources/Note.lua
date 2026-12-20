@@ -2051,16 +2051,9 @@ end
 --   empty/new row -> put it on that row
 -- Insertion is visualised with a thin accent line between rows (DropHint),
 -- not a full-card highlight.
-CARD_LOCK_UNTIL = 0
-function lockCardClicks(sec)
-    local ok, t = pcall(os.clock)
-    if not ok then return end
-    local u = t + (tonumber(sec) or 0.4)
-    if u > CARD_LOCK_UNTIL then CARD_LOCK_UNTIL = u end
-end
+-- Card clicks stay locked only while a drag state is actually active. There is
+-- no post-drop cooldown: clearing the drag state immediately unlocks every card.
 function cardClicksLocked()
-    local ok, t = pcall(os.clock)
-    if ok and t < CARD_LOCK_UNTIL then return true end
     if NEW_DRAG then return true end
     if dragIdx and dragIdx >= 1 then return true end
     if COPY and COPY.idx then return true end
@@ -2402,7 +2395,6 @@ function drag(x, y)
             local ddx, ddy = x - downX, y - downY
             if math.sqrt(ddx * ddx + ddy * ddy) < 6 then return end
             pending = false
-            lockCardClicks(0.4)
             setOpt('GhostCard', 'Shape', 'Rectangle 0,0,' .. rnd(160 * scale) .. ',' .. rnd(40 * scale) .. ',' .. rnd(6 * scale) .. ' | Fill Color 40,36,70,210 | StrokeWidth 1 | Stroke Color ' .. C.accentBlue .. ',170')
             setOpt('GhostName', 'Text', '新便签')
             hide('GhostText')
@@ -2457,7 +2449,6 @@ function drag(x, y)
         local dx, dy = x - downX, y - downY
         if math.sqrt(dx * dx + dy * dy) < 6 then return end
         pending = false
-        lockCardClicks(0.4)
         hoverIdx = -1; refreshDel(); hide('SelRing')
         hideCard(dragIdx)
         showGhost(dragIdx)
@@ -2685,7 +2676,6 @@ function drop(mx, my)
         layout()
         -- 新日期列出现后，按配置页规则补齐自动便签
         if ok then autoGen(); layout() end
-        if ok then lockCardClicks(0.4) end
         return
     end
     if scaling then
@@ -2728,7 +2718,6 @@ function drop(mx, my)
     hideGhost()
     setOpt('NewZoneText', 'Text', '拖出新便签')
     dragIdx = -1; pending = false; dragCol = nil; dragRawRow = nil; hintFixed = false
-    lockCardClicks(0.4)
     writeAll()
     layout()
     -- 拖动已有便签到新日期后，同样为新日期补齐自动便签
@@ -3903,7 +3892,7 @@ function dragFav(x, y)
         FAVUI.visited = true
     end
     local dx, dy = x - FAVUI.originX, y - FAVUI.originY
-    if math.sqrt(dx * dx + dy * dy) > 8 then FAVUI.moved = true; lockCardClicks(0.4) end
+    if math.sqrt(dx * dx + dy * dy) > 8 then FAVUI.moved = true end
     -- 预览框固定贴在指针右下，位置只由指针决定，不受历史状态影响
     local r0 = FAVUI.rect[FAVUI.drag]
     local gw = r0 and r0.w or rnd(240 * scale)
@@ -3992,7 +3981,6 @@ function favDrop(x, y)
         return
     end
     if not list[idx] then favRender(); return end
-    lockCardClicks(0.4)
     if x and y and favZoneHit(x, y) then
         favDelete(idx)                    -- 写回收记录后删除
     elseif x and y and fixedHit(x, y) then
@@ -4100,7 +4088,6 @@ function dragCopy(x, y)
     if COPY.pending and math.sqrt(dx * dx + dy * dy) < minPx then return end
     COPY.pending = false
     COPY.moved = true
-    lockCardClicks(0.4)
     hoverIdx = -1; refreshDel(); hide('SelRing')
     local n = notes[COPY.idx]
     if not n then return end
@@ -4168,7 +4155,6 @@ function dropCopy(x, y)
     end
     local src = notes[i]
     if not src then layout(); return end
-    lockCardClicks(0.4)
     -- 拖进常驻区：复制体直接 pin 到常驻区
     if fixedHit(x, y) then
         local fr = fixedSlotAt(y)
@@ -4228,7 +4214,6 @@ function dragFavCopy(x, y)
         if math.sqrt((x - st.sx) ^ 2 + (y - st.sy) ^ 2) < 6 then return end
         st.pending = false
         st.moved = true
-        lockCardClicks(0.4)
     end
     local list = favLoad()
     local it = list[st.idx]
@@ -4264,7 +4249,6 @@ function dropFavCopy(x, y)
     hideGhost()
     SKIN:Bang('!CommandMeasure', 'MeasureMouseR', 'Stop')
     if not moved then return end
-    lockCardClicks(0.4)
 
     -- 拖进新建区 = 删除该收藏
     if x and y and favZoneHit(x, y) then
