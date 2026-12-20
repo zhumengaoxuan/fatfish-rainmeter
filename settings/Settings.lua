@@ -183,6 +183,42 @@ local function paintTabs()
     end
 end
 
+-- ---------- rounded focus ring (replaces TextEdit's square native focus border) ----------
+local function inputFocusSpec(name)
+    if name == 'CityInput' then return 'weather', 24, 132, 304, 34, 9 end
+    if name == 'BaseInput' then return 'auto', 104, 164, 200, 34, 9 end
+    if name == 'CycleInput' then return 'auto', 104, 204, 64, 34, 9 end
+    if name == 'IntervalInput' then return 'auto', 104, 204, 90, 34, 9 end
+    if name == 'DDayInput' then return 'auto', 104, 164, 90, 34, 9 end
+    if name == 'TNameInput' then
+        return 'auto', 104, (panelMode == 'interval' and 244 or 204), 220, 34, 9
+    end
+    if name == 'TTextInput' then
+        -- outline the visible 332px field container (the text node itself is 312px)
+        return 'auto', 104, (panelMode == 'interval' and 284 or 244), 332, 56, 9
+    end
+    local i = name:match('^NBox(%d)$')
+    if i then return 'auto', 52, 264 + (tonumber(i) - 1) * 28, 116, 26, 8 end
+    local j = name:match('^TBox(%d)$')
+    if j then return 'auto', 178, 264 + (tonumber(j) - 1) * 28, 258, 26, 8 end
+    return nil
+end
+
+function focusRing(name)
+    local thk, x, y, w, h, r = inputFocusSpec(name)
+    if not thk then return end
+    local th = themeOf(thk)
+    setOpt('EditFocusRing', 'X', x); setOpt('EditFocusRing', 'Y', y)
+    setOpt('EditFocusRing', 'Shape', 'Rectangle 0,0,' .. w .. ',' .. h .. ',' .. r .. ' | Fill Color 0,0,0,0 | StrokeWidth 1.8 | Stroke Color ' .. th.accent .. ',240')
+    vis('EditFocusRing', true)
+    SKIN:Bang('!UpdateMeter', 'EditFocusRing'); SKIN:Bang('!Redraw')
+end
+
+function unfocusRing()
+    vis('EditFocusRing', false)
+    SKIN:Bang('!UpdateMeter', 'EditFocusRing'); SKIN:Bang('!Redraw')
+end
+
 -- Auto height: panel/footer follow the lowest visible content. The full 580px is
 -- used only when the rule table shows 7 rows; other tabs/modes shrink to fit.
 local function applyHeight()
@@ -261,6 +297,7 @@ local function applyTab()
         setOpt(n, 'Y', -600); vis(n, false)
     end
     showList(SKLAND_M, isK)
+    vis('EditFocusRing', false)
     if isA then
         showList(AUTO_M, true)
         applyPanel(true)
