@@ -307,7 +307,15 @@ local function path()
 end
 function setOpt(meter, opt, val) SKIN:Bang('!SetOption', meter, opt, tostring(val)) end
 function show(m) SKIN:Bang('!ShowMeter', m) end
-function hide(m) SKIN:Bang('!HideMeter', m) end
+function hide(m)
+    SKIN:Bang('!HideMeter', m)
+    if m == 'DropHint' then
+        -- a hidden zero-size meter still contributes its X/Y to DynamicWindowSize;
+        -- park it so the board can shrink back after a drag
+        setOpt('DropHint', 'X', -500); setOpt('DropHint', 'Y', -500)
+        SKIN:Bang('!UpdateMeter', 'DropHint')
+    end
+end
 local function log(s, lvl) SKIN:Bang('!Log', s, lvl or 'Notice') end
 
 function readFile(p)
@@ -855,6 +863,10 @@ local function buildColumns()
     for c = 1, cols do if #colLists[c] > mx then mx = #colLists[c] end end
     rows = math.max(1, mx)
     if dragging and gridRows > rows then rows = gridRows end
+    -- gridRows is only the temporary drag-time row floor.
+    -- Once no drag is active, sync it back to the real row count so the next
+    -- drag to a new date column does not inherit an old expanded height.
+    if not dragging then gridRows = rows end
 end
 
 local function slotPos(r, c)
@@ -906,6 +918,7 @@ local newFixed = false
 local newFixedSlot = 1
 
 local hoverIdx = -1
+local cardNote = {}
 
 local function refreshDel()
     for k = 0, MAXN - 1 do
@@ -944,8 +957,17 @@ end
 local function hideCard(i)
     local m = i - 1
     setOpt('CardClip' .. m, 'Shape', 'Rectangle -100,-100,1,1,0 | Fill Color 255,255,255,255 | StrokeWidth 0')
+    local wasShown = cardNote[m] ~= nil
     for _, p in ipairs({ 'Card', 'Head', 'Name', 'Del', 'Text', 'Img', 'CardGlowMask', 'CardGlow', 'CardBarHit', 'CardImgClip', 'DelBox', 'CardBar', 'CardBarClip' }) do hide(p .. m) end
-
+    if wasShown then
+        -- Hidden zero-size meters still extend DynamicWindowSize from their old X/Y.
+        -- Park all root-level card meters; updateCard() resets their X/Y when shown again.
+        for _, p in ipairs({ 'Card', 'Head', 'Name', 'Del', 'Text', 'Img', 'CardGlowMask', 'CardBarHit', 'CardImgClip', 'DelBox', 'CardBarClip', 'CardClip' }) do
+            setOpt(p .. m, 'X', -500); setOpt(p .. m, 'Y', -500)
+            SKIN:Bang('!UpdateMeter', p .. m)
+        end
+    end
+    cardNote[m] = nil
 end
 
 local function themeColors() return THEMES[clamp(theme, 1, 4)] end
@@ -1057,8 +1079,6 @@ function swatchClick(k)
         if owner and owner >= 0 then setCardTheme(owner, k) end
     end
 end
-
-local cardNote = {}
 
 function cycleTheme(i)
     i = tonumber(i)
@@ -1669,7 +1689,11 @@ layout = function()
             show(m); show(wm)
             hide('ColFest' .. i)
         else
-            hide(m); hide(wm); hide('ColFest' .. i)
+            for _, nm in ipairs({ m, wm, 'ColFest' .. i }) do
+                hide(nm)
+                setOpt(nm, 'X', -500); setOpt(nm, 'Y', -500)
+                SKIN:Bang('!UpdateMeter', nm)
+            end
         end
     end
     for i = 0, 4 do
@@ -2083,6 +2107,7 @@ function beginNewDrag(mname, mx, my)
     if boardLocked() then return end
     if count >= MAXN then return end
     lastDragX, lastDragY = nil, nil
+    gridRows = rows
     NEW_DRAG = true
     local m = SKIN:GetMeter(tostring(mname))
     local ax, ay = 0, 0
@@ -2099,6 +2124,7 @@ function beginDrag(i, mname, mx, my)
     if i < 1 or i > #notes then dragIdx = -1; return end
     hintFixed = false
     if boardLocked() then return end
+    gridRows = rows
     -- 防御：上一次收藏拖出没走完就关了面板，这里先清干净
     if FAVUI and FAVUI.drag then
         FAVUI.drag = nil
