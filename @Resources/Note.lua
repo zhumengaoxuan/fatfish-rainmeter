@@ -1451,7 +1451,9 @@ local function setHandleStyle(hover)
     local sw = string.format('%.2f', math.max(1.5, 2.5 * s))
     local function q(v) return string.format('%.2f', v * s) end
     setOpt('HandleMask', 'HandleTri', q(28) .. ',0 | LineTo ' .. q(28) .. ',' .. q(28) .. ' | LineTo 0,' .. q(28) .. ' | ClosePath 1')
-    setOpt('HandleMask', 'Shape', 'Path HandleTri | Fill Color 255,255,255,255 | StrokeWidth 0')
+    -- short fade: transparent at the hypotenuse (t=0.50), full 6px inward (t=0.65), solid to the corner.
+    setOpt('HandleMask', 'HandleMaskGrad', '225 | 255,255,255,0;0.50 | 255,255,255,255;0.65 | 255,255,255,255;1.00')
+    setOpt('HandleMask', 'Shape', 'Path HandleTri | Fill LinearGradient HandleMaskGrad | StrokeWidth 0')
     setOpt('Handle', 'Shape', 'Rectangle 0,0,' .. q(28) .. ',' .. q(28) .. ' | Fill Color ' .. acc .. ',' .. (hover and 42 or 26) .. ' | StrokeWidth 0')
     local base = ' | StrokeWidth ' .. sw .. ' | StrokeStartCap Round | StrokeEndCap Round | StrokeDashCap Round | StrokeDashes 0,2.0 | Stroke Color ' .. acc .. ',' .. (hover and 230 or 155)
     local rows = { { 24, 8 }, { 19, 13 }, { 14, 18 }, { 9, 23 } }
