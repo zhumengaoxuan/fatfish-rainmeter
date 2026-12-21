@@ -1442,11 +1442,39 @@ local function colLabel(c)
     return dateLabel(d) .. ' ' .. wd
 end
 
+local handleHovering = false
+local function setHandleFade(hover)
+    local acc = C.accent
+    if hover then
+        setOpt('HandleMask', 'HandleMaskGrad', '225 | ' .. acc .. ',40;0.00 | ' .. acc .. ',135;0.36 | ' .. acc .. ',235;0.53 | ' .. acc .. ',255;0.66 | ' .. acc .. ',255;1.00')
+    else
+        setOpt('HandleMask', 'HandleMaskGrad', '225 | ' .. acc .. ',0;0.00 | ' .. acc .. ',35;0.36 | ' .. acc .. ',150;0.53 | ' .. acc .. ',255;0.66 | ' .. acc .. ',255;1.00')
+    end
+end
+
+function handleHover(on)
+    handleHovering = (tonumber(on) or 0) ~= 0
+    setHandleFade(handleHovering)
+    SKIN:Bang('!UpdateMeter', 'HandleMask')
+    SKIN:Bang('!UpdateMeter', 'Handle')
+    SKIN:Bang('!Redraw')
+end
+
 local function applyTheme()
     local th = themeColors()
     setOpt('WeatherText', 'FontColor', C.accent .. ',255')
     setOpt('AddBtn', 'Shape', 'Ellipse ' .. rnd(17 * scale) .. ',' .. rnd(17 * scale) .. ',' .. rnd(17 * scale) .. ' | Fill Color ' .. th.accent .. ',45 | StrokeWidth 1 | Stroke Color ' .. th.accent .. ',150')
-    setOpt('Handle', 'Shape', 'Ellipse ' .. rnd(8 * scale) .. ',' .. rnd(8 * scale) .. ',' .. rnd(8 * scale) .. ' | Fill Color 255,255,255,220 | StrokeWidth 1 | Stroke Color ' .. C.accent .. ',255')
+    -- Handle: 3 parallel dotted diagonal lines (round dash caps); overall 135deg fade via HandleMask.
+    -- local canvas 26x26; visible dots span x10..21,y9..23; a transparent HandleHit rect catches input.
+    local hsw = string.format('%.2f', math.max(1.5, 2.3 * scale))
+    setOpt('HandleMask', 'Shape', 'Rectangle 0,0,' .. rnd(26 * scale) .. ',' .. rnd(26 * scale) .. ' | Fill LinearGradient HandleMaskGrad | StrokeWidth 0')
+    local hlines = { { 10, 13, 14, 9 }, { 10, 18, 18, 10 }, { 10, 23, 21, 12 } }
+    for i, ln in ipairs(hlines) do
+        local skey = (i == 1) and 'Shape' or ('Shape' .. i)
+        setOpt('Handle', skey, 'Line ' .. rnd(ln[1] * scale) .. ',' .. rnd(ln[2] * scale) .. ',' .. rnd(ln[3] * scale) .. ',' .. rnd(ln[4] * scale) .. ' | StrokeWidth ' .. hsw .. ' | StrokeDashCap Round | StrokeDashes 0,2.2 | Stroke Color ' .. C.accent .. ',255')
+    end
+    setOpt('Handle', 'Shape4', '')
+    setHandleFade(false)
     for i = 0, 5 do setOpt('ColHead' .. i, 'FontColor', th.head); setOpt('ColHead' .. i, 'InlineSetting', 'Color | ' .. C.accent .. ',255'); setOpt('ColHead' .. i, 'InlinePattern', '·.*') end
     for i = 0, 5 do setOpt('ColWx' .. i, 'FontColor', '' .. C.text .. ',150') end
 end
@@ -1867,8 +1895,11 @@ layout = function()
     show('TopDivider')
     show('TopDivider')
     -- 缩放/布局
-    setOpt('Handle', 'X', w - rnd(26 * scale)); setOpt('Handle', 'Y', h - rnd(26 * scale))
-    show('Handle')
+    local hpx, hpy = w - rnd(28 * scale), h - rnd(28 * scale)
+    setOpt('HandleMask', 'X', hpx); setOpt('HandleMask', 'Y', hpy)
+    setOpt('Handle', 'X', 0); setOpt('Handle', 'Y', 0)   -- first content meter is relative to container top-left
+    setOpt('HandleHit', 'X', hpx); setOpt('HandleHit', 'Y', hpy)
+    show('HandleMask'); show('Handle'); show('HandleHit')
     -- 顶部农历行：强制按「今天」重算，不受翻页/选中日期影响
     SKIN:Bang('!UpdateMeasure', 'LunarParent')
     SKIN:Bang('!UpdateMeasure', 'LunarDate')
@@ -2552,6 +2583,7 @@ function scaleTipShow(v, hit)
     local hx, hy = 0, 0
     if hm then hx = hm:GetX(true) or 0; hy = hm:GetY(true) or 0 end
     local hr = rnd(8 * scale)
+    local hcx, hcy = rnd(15 * scale), rnd(14 * scale)
     local w = tonumber(SKIN:GetVariable('SW')) or 0
 
     setOpt('ScaleTip', 'Text', txt)
@@ -2564,7 +2596,7 @@ function scaleTipShow(v, hit)
     local bw = math.max(46, rnd(tw) + 18)
     local bh = math.max(24, rnd(th) + 6)
 
-    local cx = hx + hr
+    local cx = hx + hcx
     local bx = rnd(clamp(cx - bw / 2, 8, math.max(8, w - bw - 8)))
     local by = rnd(hy - bh - 8)
     if by < 6 then by = rnd(hy + hr * 2 + 8) end
