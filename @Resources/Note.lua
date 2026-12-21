@@ -1480,13 +1480,11 @@ function handleHover(on)
     SKIN:Bang('!Redraw')
 end
 
-local helpHovering = false
-function helpHover(on)
-    helpHovering = (tonumber(on) or 0) ~= 0
-    local r = math.max(8, rnd(11 * scale))
-    setOpt('HelpBtn', 'Shape', 'Ellipse ' .. r .. ',' .. r .. ',' .. r .. ' | Fill Color 255,255,255,' .. (helpHovering and 38 or 16) .. ' | StrokeWidth 1 | Stroke Color ' .. C.accent .. ',' .. (helpHovering and 255 or 185))
-    setOpt('HelpGlyph', 'FontColor', C.accent .. ',' .. (helpHovering and 255 or 225))
-    SKIN:Bang('!UpdateMeter', 'HelpBtn'); SKIN:Bang('!UpdateMeter', 'HelpGlyph'); SKIN:Bang('!Redraw')
+-- The title itself is the help/settings entry now (the old ? button is hidden).
+function titleHelpHover(on)
+    local hov = (tonumber(on) or 0) ~= 0
+    setOpt('TitleText', 'FontColor', hov and (C.accent .. ',255') or (C.text .. ',255'))
+    SKIN:Bang('!UpdateMeter', 'TitleText'); SKIN:Bang('!Redraw')
 end
 
 function openHelp()
@@ -1504,9 +1502,6 @@ local function applyTheme()
     setOpt('WeatherText', 'FontColor', C.accent .. ',255')
     setOpt('AddBtn', 'Shape', 'Ellipse ' .. rnd(17 * scale) .. ',' .. rnd(17 * scale) .. ',' .. rnd(17 * scale) .. ' | Fill Color ' .. th.accent .. ',45 | StrokeWidth 1 | Stroke Color ' .. th.accent .. ',150')
     setHandleStyle(false)
-    local hr = math.max(8, rnd(11 * scale))
-    setOpt('HelpBtn', 'Shape', 'Ellipse ' .. hr .. ',' .. hr .. ',' .. hr .. ' | Fill Color 255,255,255,16 | StrokeWidth 1 | Stroke Color ' .. C.accent .. ',185')
-    setOpt('HelpGlyph', 'FontColor', C.accent .. ',225')
     for i = 0, 5 do setOpt('ColHead' .. i, 'FontColor', th.head); setOpt('ColHead' .. i, 'InlineSetting', 'Color | ' .. C.accent .. ',255'); setOpt('ColHead' .. i, 'InlinePattern', '¡¤.*') end
     for i = 0, 5 do setOpt('ColWx' .. i, 'FontColor', '' .. C.text .. ',150') end
 end
@@ -1871,12 +1866,7 @@ layout = function()
     setOpt('FavPulseMask', 'X', rnd(w / 2 + 71 * scale) - 48)
     setOpt('FavPulseMask', 'Y', rnd(24 * scale) + rnd(5 * scale) - 48)
     show('FavPulseMask')
-    -- small ? button beside the title star: opens the settings help tab
-    local hcx, hcy = w / 2 + rnd(105 * scale), rnd(29 * scale)
-    local hrad = math.max(8, rnd(11 * scale))
-    setOpt('HelpBtn', 'X', rnd(hcx - hrad)); setOpt('HelpBtn', 'Y', rnd(hcy - hrad))
-    setOpt('HelpGlyph', 'X', rnd(hcx)); setOpt('HelpGlyph', 'Y', rnd(hcy)); setOpt('HelpGlyph', 'FontSize', rnd(10 * scale))
-    show('HelpBtn'); show('HelpGlyph')
+    hide('HelpBtn'); hide('HelpGlyph')
 
 
     setOpt('ClockText', 'X', w - rnd(28 * scale)); setOpt('ClockText', 'StringAlign', 'RightTop'); setOpt('ClockText', 'Y', rnd(3 * scale)); setOpt('ClockText', 'FontSize', rnd(26 * scale)); setOpt('ClockText', 'StringAlign', 'RightTop'); setOpt('ClockText', 'W', rnd(140 * scale))
