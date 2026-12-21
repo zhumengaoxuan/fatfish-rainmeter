@@ -1452,8 +1452,9 @@ local function setHandleStyle(hover)
     local function q(v) return string.format('%.2f', v * s) end
     setOpt('HandleMask', 'HandleTri', q(28) .. ',0 | LineTo ' .. q(28) .. ',' .. q(28) .. ' | LineTo 0,' .. q(28) .. ' | ClosePath 1')
     setOpt('HandleMask', 'Shape', 'Path HandleTri | Fill Color 255,255,255,255 | StrokeWidth 0')
-    -- static light-gray glass triangle (same alpha idle / hover)
-    setOpt('Handle', 'Shape', 'Rectangle 0,0,' .. q(28) .. ',' .. q(28) .. ' | Fill Color 208,212,220,34 | StrokeWidth 0')
+    -- triangle background hidden: only the three bars remain. A 1x1 alpha-1 base Shape keeps
+    -- the Shape2..4 numbering valid (Rainmeter needs a base Shape and contiguous numbering).
+    setOpt('Handle', 'Shape', 'Rectangle 0,0,1,1 | Fill Color 0,0,0,1 | StrokeWidth 0')
     -- bars: x+y = 34 / 42 / 50, axis half-extents 7.3 / 4.5 / 1.3 -> visually 24 / 16 / 7 px
     local bars = {
         { 17, 17, 7.3, 195 },
