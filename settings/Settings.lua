@@ -7,6 +7,8 @@ local function resolvePaths()
     AUTO = d .. 'autonote.txt'
     SKLAND = d .. 'skland.local.txt'
     SIGN = d .. 'skland_sign.txt'
+    HINTS = d .. 'hints.txt'
+    TABFLAG = d .. 'settings_tab.txt'
 end
 pcall(resolvePaths)
 
@@ -15,11 +17,13 @@ local THEME_VARS = {
     weather = { bg='Card3Bg', stroke='Card3Stroke', accent='Card3Accent', head='Card3Head' },
     auto = { bg='Card1Bg', stroke='Card1Stroke', accent='Card1Accent', head='Card1Head' },
     skland = { bg='Card2Bg', stroke='Card2Stroke', accent='Card2Accent', head='Card2Head' },
+    help = { bg='Card4Bg', stroke='Card4Stroke', accent='Card4Accent', head='Card4Head' }
 }
 local THEME_FALLBACK = {
     weather = { bg='30,50,84,215', stroke='116,166,248,90', accent='116,166,248', head='230,238,251,245' },
     auto = { bg='24,58,54,215', stroke='94,196,168,85', accent='94,196,168', head='229,243,239,245' },
     skland = { bg='54,42,82,215', stroke='179,150,245,85', accent='179,150,245', head='239,235,249,245' },
+    help = { bg='90,68,46,215', stroke='242,185,110,90', accent='242,185,110', head='247,239,228,245' },
 }
 local function loadPal()
     PAL.text = SKIN:GetVariable('TextMain') or PAL.text
@@ -51,6 +55,7 @@ local currentTab = 'weather'
 local skConfigured = false
 local skOn = false
 local skBusy = false
+local hintOn = false
 
 local function rd(p)
     if not p then pcall(resolvePaths); p = CITY end
@@ -98,6 +103,12 @@ end
 
 local SKLAND_M = { 'SkTitle', 'SkStateText', 'SkSwitch', 'SkInfoBg', 'SkInfoGlowMask', 'SkInfoGlow', 'SkInfoBarClip', 'SkInfoBar',
     'SkConfigured', 'SkToday', 'SkInfo', 'SkRunBg', 'SkRun', 'SkRunHint', 'SkNotesBg', 'SkNotes' }
+
+local HELP_M = { 'HelpTitle', 'HelpSub', 'HelpLine',
+    'HelpRow1', 'HelpKey1', 'HelpDesc1', 'HelpRow2', 'HelpKey2', 'HelpDesc2',
+    'HelpRow3', 'HelpKey3', 'HelpDesc3', 'HelpRow4', 'HelpKey4', 'HelpDesc4',
+    'HelpRow5', 'HelpKey5', 'HelpDesc5', 'HelpRow6', 'HelpKey6', 'HelpDesc6',
+    'HelpTipLabel', 'HelpTipState', 'HelpSwitch', 'HelpTipHint', 'HelpAbout1', 'HelpAbout2' }
 
 local function modeLabel(m)
     return ({ cycle = '周期循环', interval = '间隔单发', ['date'] = '日期单发', monthly = '月内循环' })[m] or m
@@ -164,10 +175,49 @@ local function skPaint()
     SKIN:Bang('!UpdateMeter', 'SkConfigured'); SKIN:Bang('!UpdateMeter', 'SkToday')
 end
 
+-- ---------- operation hints: stored in @Resources/hints.txt ----------
+local function readHints()
+    pcall(resolvePaths)
+    local d = tostring(rd(HINTS) or '')
+    hintOn = (d:sub(1, 1) == '1')
+end
+
+local function paintHelp()
+    local on = hintOn
+    local accent = PAL.accent or '245,201,123'
+    if on then
+        setOpt('HelpSwitch', 'Shape', 'Rectangle 0,0,54,28,14 | Fill Color ' .. accent .. ',255 | StrokeWidth 1 | Stroke Color ' .. accent .. ',255')
+        setOpt('HelpSwitch', 'Shape2', 'Ellipse 41,14,9 | Fill Color 22,24,38,255')
+        setOpt('HelpTipState', 'Text', '已开启')
+        setOpt('HelpTipState', 'FontColor', accent .. ',255')
+    else
+        setOpt('HelpSwitch', 'Shape', 'Rectangle 0,0,54,28,14 | Fill Color 44,62,96,235 | StrokeWidth 1 | Stroke Color 255,255,255,42')
+        setOpt('HelpSwitch', 'Shape2', 'Ellipse 13,14,9 | Fill Color 190,198,220,150')
+        setOpt('HelpTipState', 'Text', '已关闭')
+        setOpt('HelpTipState', 'FontColor', (PAL.textDim or '184,196,220') .. ',210')
+    end
+    for _, n in ipairs({ 'HelpSwitch', 'HelpTipState' }) do SKIN:Bang('!UpdateMeter', n) end
+    SKIN:Bang('!Redraw')
+end
+
+function toggleHints()
+    readHints()
+    hintOn = not hintOn
+    pcall(resolvePaths)
+    wr(HINTS, hintOn and '1\r\n' or '0\r\n')
+    paintHelp()
+    SKIN:Bang('!CommandMeasure', 'NoteLua', 'reloadHints()', 'FatFishNote')
+    if hintOn then
+        status('界面悬停提示：已开启（只恢复图标按钮的 5 条提示）')
+    else
+        status('界面悬停提示：已关闭（操作说明仍在「帮助」页）')
+    end
+end
+
 -- ---------- tabs ----------
 local function paintTabs()
     if currentTab == 'skland' and not skConfigured then currentTab = 'weather' end
-    local tabs = { { bg = 'TabWeatherBg', txt = 'TabWeather', key = 'weather', theme = 'weather', w = 80 }, { bg = 'TabAutoBg', txt = 'TabAuto', key = 'auto', theme = 'auto', w = 124 }, { bg = 'TabSklandBg', txt = 'TabSkland', key = 'skland', theme = 'skland', w = 112 } }
+    local tabs = { { bg = 'TabWeatherBg', txt = 'TabWeather', key = 'weather', theme = 'weather', w = 80 }, { bg = 'TabAutoBg', txt = 'TabAuto', key = 'auto', theme = 'auto', w = 124 }, { bg = 'TabSklandBg', txt = 'TabSkland', key = 'skland', theme = 'skland', w = 112 }, { bg = 'TabHelpBg', txt = 'TabHelp', key = 'help', theme = 'help', w = 72 } }
     for _, t in ipairs(tabs) do
         local hide = (t.key == 'skland' and not skConfigured)
         vis(t.bg, not hide); vis(t.txt, not hide)
@@ -227,6 +277,8 @@ local function applyHeight()
         cb = 336
     elseif currentTab == 'skland' then
         cb = 399
+    elseif currentTab == 'help' then
+        cb = 506
     else
         local isTable = (panelMode == 'cycle' or panelMode == 'monthly')
         if isTable then
@@ -300,6 +352,7 @@ local function applyTab()
     local isW = currentTab == 'weather'
     local isA = currentTab == 'auto'
     local isK = currentTab == 'skland' and skConfigured
+    local isH = currentTab == 'help'
     showList(WEATHER, isW)
     if isW then paintPresets() end
     showList(AUTO_M, false)
@@ -310,12 +363,15 @@ local function applyTab()
         setOpt(n, 'Y', -600); vis(n, false)
     end
     showList(SKLAND_M, isK)
+    showList(HELP_M, isH)
     vis('EditFocusRing', false)
     if isA then
         showList(AUTO_M, true)
         applyPanel(true)
     elseif isK then
         skPaint()
+    elseif isH then
+        paintHelp()
     end
     applyHeight()
     SKIN:Bang('!UpdateMeter', '*'); SKIN:Bang('!Redraw')
@@ -323,9 +379,12 @@ end
 
 function tab(name)
     if name == 'skland' and not skConfigured then status('本机未配置森空岛签到'); return end
-    if name ~= 'weather' and name ~= 'auto' and name ~= 'skland' then return end
+    if name ~= 'weather' and name ~= 'auto' and name ~= 'skland' and name ~= 'help' then return end
     currentTab = name
     pcall(resolvePaths)
+    -- consume a pending openHelp flag even when the settings window was already
+    -- open (the cross-config tab('help') call lands here, not in boot).
+    wr(TABFLAG, '')
     if name == 'skland' then readSkland() end
     paintTabs(); applyTab()
 end
@@ -677,7 +736,10 @@ function boot()
     if not (mode == 'cycle' or mode == 'interval' or mode == 'date' or mode == 'monthly') then mode = 'cycle' end
     panelMode = mode
     readSkland()
-    currentTab = 'weather'
+    readHints()
+    local pending = lines(rd(TABFLAG) or '')
+    currentTab = (pending[1] == 'help') and 'help' or 'weather'
+    if pending[1] == 'help' then wr(TABFLAG, '') end
     paintTabs()
     applyTab()
     SKIN:Bang('!CommandMeasure', 'RefillTimer', 'Execute 2')

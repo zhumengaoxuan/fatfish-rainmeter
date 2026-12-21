@@ -27,3 +27,5 @@ docs/
 @Resources/skland.local.txt
 dist/
 tools/private-terms.local.txt
+@Resources/hints.txt
+@Resources/settings_tab.txt

@@ -1480,11 +1480,33 @@ function handleHover(on)
     SKIN:Bang('!Redraw')
 end
 
+local helpHovering = false
+function helpHover(on)
+    helpHovering = (tonumber(on) or 0) ~= 0
+    local r = math.max(8, rnd(11 * scale))
+    setOpt('HelpBtn', 'Shape', 'Ellipse ' .. r .. ',' .. r .. ',' .. r .. ' | Fill Color 255,255,255,' .. (helpHovering and 38 or 16) .. ' | StrokeWidth 1 | Stroke Color ' .. C.accent .. ',' .. (helpHovering and 255 or 185))
+    setOpt('HelpGlyph', 'FontColor', C.accent .. ',' .. (helpHovering and 255 or 225))
+    SKIN:Bang('!UpdateMeter', 'HelpBtn'); SKIN:Bang('!UpdateMeter', 'HelpGlyph'); SKIN:Bang('!Redraw')
+end
+
+function openHelp()
+    -- remember which tab to open; Settings.boot consumes this flag, and an immediate
+    -- cross-config command switches tabs if the settings window is already open.
+    local p = SKIN:GetVariable('CURRENTPATH') .. '@Resources\\settings_tab.txt'
+    local f = io.open(p, 'wb')
+    if f then f:write('help\r\n'); f:close() end
+    SKIN:Bang('!ActivateConfig', 'FatFishNote\\settings', 'settings.ini')
+    SKIN:Bang('!CommandMeasure', 'SettingsLua', "tab('help')", 'FatFishNote\\settings')
+end
+
 local function applyTheme()
     local th = themeColors()
     setOpt('WeatherText', 'FontColor', C.accent .. ',255')
     setOpt('AddBtn', 'Shape', 'Ellipse ' .. rnd(17 * scale) .. ',' .. rnd(17 * scale) .. ',' .. rnd(17 * scale) .. ' | Fill Color ' .. th.accent .. ',45 | StrokeWidth 1 | Stroke Color ' .. th.accent .. ',150')
     setHandleStyle(false)
+    local hr = math.max(8, rnd(11 * scale))
+    setOpt('HelpBtn', 'Shape', 'Ellipse ' .. hr .. ',' .. hr .. ',' .. hr .. ' | Fill Color 255,255,255,16 | StrokeWidth 1 | Stroke Color ' .. C.accent .. ',185')
+    setOpt('HelpGlyph', 'FontColor', C.accent .. ',225')
     for i = 0, 5 do setOpt('ColHead' .. i, 'FontColor', th.head); setOpt('ColHead' .. i, 'InlineSetting', 'Color | ' .. C.accent .. ',255'); setOpt('ColHead' .. i, 'InlinePattern', '¡¤.*') end
     for i = 0, 5 do setOpt('ColWx' .. i, 'FontColor', '' .. C.text .. ',150') end
 end
@@ -1849,6 +1871,12 @@ layout = function()
     setOpt('FavPulseMask', 'X', rnd(w / 2 + 71 * scale) - 48)
     setOpt('FavPulseMask', 'Y', rnd(24 * scale) + rnd(5 * scale) - 48)
     show('FavPulseMask')
+    -- small ? button beside the title star: opens the settings help tab
+    local hcx, hcy = w / 2 + rnd(105 * scale), rnd(29 * scale)
+    local hrad = math.max(8, rnd(11 * scale))
+    setOpt('HelpBtn', 'X', rnd(hcx - hrad)); setOpt('HelpBtn', 'Y', rnd(hcy - hrad))
+    setOpt('HelpGlyph', 'X', rnd(hcx)); setOpt('HelpGlyph', 'Y', rnd(hcy)); setOpt('HelpGlyph', 'FontSize', rnd(10 * scale))
+    show('HelpBtn'); show('HelpGlyph')
 
 
     setOpt('ClockText', 'X', w - rnd(28 * scale)); setOpt('ClockText', 'StringAlign', 'RightTop'); setOpt('ClockText', 'Y', rnd(3 * scale)); setOpt('ClockText', 'FontSize', rnd(26 * scale)); setOpt('ClockText', 'StringAlign', 'RightTop'); setOpt('ClockText', 'W', rnd(140 * scale))
@@ -2139,10 +2167,31 @@ function targetCellSmart(x, y)
 end
 
 
+-- Board native tooltips: all card/global hints live in the settings Help tab now.
+-- Only the five icon-button hints can be re-enabled by the switch (hints.txt = 1).
+local boardHintTipsOn = false
+local BOARD_MIN_TIPS = { 'AddBtn', 'PrevHit', 'NextHit', 'FavBtn', 'HandleHit' }
+local function applyBoardHintTips()
+    for _, nm in ipairs(BOARD_MIN_TIPS) do
+        SKIN:Bang('!SetOption', nm, 'ToolTipHidden', boardHintTipsOn and '0' or '1')
+        SKIN:Bang('!UpdateMeter', nm)
+    end
+end
+function reloadHints()
+    local p = SKIN:GetVariable('CURRENTPATH') .. '@Resources\\hints.txt'
+    local f = io.open(p, 'rb')
+    local d = ''
+    if f then d = f:read('*a') or ''; f:close() end
+    boardHintTipsOn = (tostring(d):sub(1, 1) == '1')
+    applyBoardHintTips()
+    SKIN:Bang('!Redraw')
+end
+
 function boot()
     loadPalette()
 
     resolvePaths()
+    reloadHints()
     loadAuto()
     notes = {}; count = 0; cols = 2; gridRows = 1; scale = 1; page = 0; theme = 1
     local d = readAll()
@@ -4349,6 +4398,9 @@ function favDimTop(on)
 end
 
 function favTipsHidden(hide)
+    -- When the favorites overlay is open, hide underlying tooltips. On close, only
+    -- FavBtn may come back (and only if the Help-tab switch enables icon hints);
+    -- everything else stays hidden so the board remains tooltip-free.
     local names = {}
     for i = 0, MAXN - 1 do
         names[#names + 1] = 'Name' .. i
@@ -4360,7 +4412,10 @@ function favTipsHidden(hide)
     names[#names + 1] = 'FavBtn'
     for _, n in ipairs(names) do
         local m = SKIN:GetMeter(n)
-        if m then setOpt(n, 'ToolTipHidden', hide and '1' or '0') end
+        if m then
+            local hidden = hide and true or not (boardHintTipsOn and n == 'FavBtn')
+            setOpt(n, 'ToolTipHidden', hidden and '1' or '0')
+        end
     end
     SKIN:Bang('!UpdateMeter', '*')
 end
