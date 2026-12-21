@@ -1443,47 +1443,32 @@ local function colLabel(c)
 end
 
 local handleHovering = false
--- Scheme 3b: right-triangle glass wedge at the bottom-right corner + three parallel round-cap bars
--- nested inside it. Bars are longest on the inner (hypotenuse / board-interior) side and get
--- progressively shorter outward toward the corner. Idle keeps the 6px hypotenuse fade; hover
--- turns the mask solid and adds a warm halo.
+-- Scheme 3c: right-triangle glass wedge + three nested round-cap bars, inner longest -> outer shortest.
+-- No fade now: the mask is a solid triangle at all times. Idle = slightly dimmed bars (195/180/165);
+-- hover ONLY brightens the bars (255). Background stays static (alpha 34), no halo, no fade toggling.
 local function setHandleStyle(hover)
     local acc = C.accent
     local s = scale
     local function q(v) return string.format('%.2f', v * s) end
     setOpt('HandleMask', 'HandleTri', q(28) .. ',0 | LineTo ' .. q(28) .. ',' .. q(28) .. ' | LineTo 0,' .. q(28) .. ' | ClosePath 1')
-    if hover then
-        setOpt('HandleMask', 'Shape', 'Path HandleTri | Fill Color 255,255,255,255 | StrokeWidth 0')
-    else
-        setOpt('HandleMask', 'HandleMaskGrad', '225 | 255,255,255,0;0.50 | 255,255,255,255;0.65 | 255,255,255,255;1.00')
-        setOpt('HandleMask', 'Shape', 'Path HandleTri | Fill LinearGradient HandleMaskGrad | StrokeWidth 0')
-    end
-    -- gray glass triangle wash (clipped by mask)
-    setOpt('Handle', 'Shape', 'Rectangle 0,0,' .. q(28) .. ',' .. q(28) .. ' | Fill Color 208,212,220,' .. (hover and 52 or 34) .. ' | StrokeWidth 0')
+    setOpt('HandleMask', 'Shape', 'Path HandleTri | Fill Color 255,255,255,255 | StrokeWidth 0')
+    -- static light-gray glass triangle (same alpha idle / hover)
+    setOpt('Handle', 'Shape', 'Rectangle 0,0,' .. q(28) .. ',' .. q(28) .. ' | Fill Color 208,212,220,34 | StrokeWidth 0')
     -- bars: x+y = 34 / 42 / 50, axis half-extents 7.3 / 4.5 / 1.3 -> visually 24 / 16 / 7 px
     local bars = {
-        { 17, 17, 7.3, 215 },
-        { 21, 21, 4.5, 195 },
-        { 25, 25, 1.3, 180 },
+        { 17, 17, 7.3, 195 },
+        { 21, 21, 4.5, 180 },
+        { 25, 25, 1.3, 165 },
     }
-    local gsw = string.format('%.2f', 7.5 * s)
     local bsw = string.format('%.2f', 3.4 * s)
-    local glowA = hover and 44 or 8
     for i, b in ipairs(bars) do
         local cx, cy, t = b[1], b[2], b[3]
         local x1, y1 = q(cx - t), q(cy + t)
         local x2, y2 = q(cx + t), q(cy - t)
         setOpt('Handle', 'Shape' .. (i + 1), 'Line ' .. x1 .. ',' .. y1 .. ',' .. x2 .. ',' .. y2
-            .. ' | StrokeWidth ' .. gsw .. ' | StrokeStartCap Round | StrokeEndCap Round | Stroke Color ' .. acc .. ',' .. glowA)
-    end
-    for i, b in ipairs(bars) do
-        local cx, cy, t = b[1], b[2], b[3]
-        local x1, y1 = q(cx - t), q(cy + t)
-        local x2, y2 = q(cx + t), q(cy - t)
-        setOpt('Handle', 'Shape' .. (i + 4), 'Line ' .. x1 .. ',' .. y1 .. ',' .. x2 .. ',' .. y2
             .. ' | StrokeWidth ' .. bsw .. ' | StrokeStartCap Round | StrokeEndCap Round | Stroke Color ' .. acc .. ',' .. (hover and 255 or b[4]))
     end
-    setOpt('Handle', 'Shape8', '')
+    for k = 5, 8 do setOpt('Handle', 'Shape' .. k, '') end
 end
 
 function handleHover(on)
