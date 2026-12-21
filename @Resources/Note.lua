@@ -1446,9 +1446,9 @@ local handleHovering = false
 local function setHandleFade(hover)
     local acc = C.accent
     if hover then
-        setOpt('HandleMask', 'HandleMaskGrad', '225 | ' .. acc .. ',40;0.00 | ' .. acc .. ',135;0.36 | ' .. acc .. ',235;0.53 | ' .. acc .. ',255;0.66 | ' .. acc .. ',255;1.00')
+        setOpt('HandleMask', 'HandleMaskGrad', '225 | ' .. acc .. ',20;0.00 | ' .. acc .. ',20;0.45 | ' .. acc .. ',120;0.58 | ' .. acc .. ',230;0.69 | ' .. acc .. ',255;0.79 | ' .. acc .. ',255;1.00')
     else
-        setOpt('HandleMask', 'HandleMaskGrad', '225 | ' .. acc .. ',0;0.00 | ' .. acc .. ',35;0.36 | ' .. acc .. ',150;0.53 | ' .. acc .. ',255;0.66 | ' .. acc .. ',255;1.00')
+        setOpt('HandleMask', 'HandleMaskGrad', '225 | ' .. acc .. ',0;0.00 | ' .. acc .. ',0;0.45 | ' .. acc .. ',75;0.58 | ' .. acc .. ',185;0.69 | ' .. acc .. ',255;0.79 | ' .. acc .. ',255;1.00')
     end
 end
 
@@ -1464,15 +1464,17 @@ local function applyTheme()
     local th = themeColors()
     setOpt('WeatherText', 'FontColor', C.accent .. ',255')
     setOpt('AddBtn', 'Shape', 'Ellipse ' .. rnd(17 * scale) .. ',' .. rnd(17 * scale) .. ',' .. rnd(17 * scale) .. ' | Fill Color ' .. th.accent .. ',45 | StrokeWidth 1 | Stroke Color ' .. th.accent .. ',150')
-    -- Handle: 3 parallel dotted diagonal lines (round dash caps); overall 135deg fade via HandleMask.
-    -- local canvas 26x26; visible dots span x10..21,y9..23; a transparent HandleHit rect catches input.
-    local hsw = string.format('%.2f', math.max(1.5, 2.3 * scale))
+    -- Handle: 3 right-aligned round-dot rows (1/2/3 dots) forming a right triangle whose
+    -- right angle sits at the bottom-right corner; overall 135deg fade via HandleMask.
+    -- local 26x26 canvas; dots: (21,10) | (16,15)(21,15) | (11,20)(16,20)(21,20).
+    local hsw = string.format('%.2f', math.max(1.5, 2.5 * scale))
+    local function hf(v) return string.format('%.2f', v * scale) end
+    local hbase = ' | StrokeWidth ' .. hsw .. ' | StrokeStartCap Round | StrokeEndCap Round | StrokeDashCap Round | StrokeDashes 0,2.0 | Stroke Color ' .. C.accent .. ',255'
     setOpt('HandleMask', 'Shape', 'Rectangle 0,0,' .. rnd(26 * scale) .. ',' .. rnd(26 * scale) .. ' | Fill LinearGradient HandleMaskGrad | StrokeWidth 0')
-    local hlines = { { 10, 13, 14, 9 }, { 10, 18, 18, 10 }, { 10, 23, 21, 12 } }
-    for i, ln in ipairs(hlines) do
-        local skey = (i == 1) and 'Shape' or ('Shape' .. i)
-        setOpt('Handle', skey, 'Line ' .. rnd(ln[1] * scale) .. ',' .. rnd(ln[2] * scale) .. ',' .. rnd(ln[3] * scale) .. ',' .. rnd(ln[4] * scale) .. ' | StrokeWidth ' .. hsw .. ' | StrokeDashCap Round | StrokeDashes 0,2.2 | Stroke Color ' .. C.accent .. ',255')
-    end
+    setOpt('Handle', 'Shape', 'Line ' .. hf(21) .. ',' .. hf(10) .. ',' .. hf(21) .. ',' .. hf(10) .. hbase)
+    local hend = string.format('%.2f', 21 * scale + 0.5)
+    setOpt('Handle', 'Shape2', 'Line ' .. hf(16) .. ',' .. hf(15) .. ',' .. hend .. ',' .. hf(15) .. hbase)
+    setOpt('Handle', 'Shape3', 'Line ' .. hf(11) .. ',' .. hf(20) .. ',' .. hend .. ',' .. hf(20) .. hbase)
     setOpt('Handle', 'Shape4', '')
     setHandleFade(false)
     for i = 0, 5 do setOpt('ColHead' .. i, 'FontColor', th.head); setOpt('ColHead' .. i, 'InlineSetting', 'Color | ' .. C.accent .. ',255'); setOpt('ColHead' .. i, 'InlinePattern', '¡¤.*') end
