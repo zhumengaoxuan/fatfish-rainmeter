@@ -20,7 +20,7 @@ FatFishNote / Note.lua
 
 -- FatFishNote.lua v3 —— 列=日期 / 翻页 / 主题 / AI 导入 / 日天气
 local MAXN = 30
-local B_CARD_W, B_GAP_X, B_MARGIN, B_HEADER, B_GAP_Y, B_BOTTOM, B_CARD_H = 240, 24, 28, 104, 8, 16, 124
+local B_CARD_W, B_GAP_X, B_MARGIN, B_HEADER, B_GAP_Y, B_BOTTOM, B_CARD_H = 240, 24, 28, 104, 8, 28, 124
 local MAX_COLS = 6
 local PAGE_MAX = 4
 local SCALE_MIN, SCALE_MAX = 0.6, 2.5
