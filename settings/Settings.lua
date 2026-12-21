@@ -104,11 +104,30 @@ end
 local SKLAND_M = { 'SkTitle', 'SkStateText', 'SkSwitch', 'SkInfoBg', 'SkInfoGlowMask', 'SkInfoGlow', 'SkInfoBarClip', 'SkInfoBar',
     'SkConfigured', 'SkToday', 'SkInfo', 'SkRunBg', 'SkRun', 'SkRunHint', 'SkNotesBg', 'SkNotes' }
 
-local HELP_M = { 'HelpTitle', 'HelpSub', 'HelpLine',
-    'HelpRow1', 'HelpKey1', 'HelpDesc1', 'HelpRow2', 'HelpKey2', 'HelpDesc2',
-    'HelpRow3', 'HelpKey3', 'HelpDesc3', 'HelpRow4', 'HelpKey4', 'HelpDesc4',
-    'HelpRow5', 'HelpKey5', 'HelpDesc5', 'HelpRow6', 'HelpKey6', 'HelpDesc6',
-    'HelpTipLabel', 'HelpTipState', 'HelpSwitch', 'HelpTipHint', 'HelpAbout1', 'HelpAbout2' }
+local HELP_SCROLL_M = {
+    { 'HelpSecMouse', 8 }, { 'HelpRow1', 22 }, { 'HelpKey1', 40 }, { 'HelpDesc1', 40 },
+    { 'HelpRow2', 62 }, { 'HelpKey2', 80 }, { 'HelpDesc2', 80 }, { 'HelpRow3', 102 },
+    { 'HelpKey3', 120 }, { 'HelpDesc3', 120 }, { 'HelpRow4', 142 }, { 'HelpKey4', 160 },
+    { 'HelpDesc4', 160 }, { 'HelpRow5', 182 }, { 'HelpKey5', 200 }, { 'HelpDesc5', 200 },
+    { 'HelpRow6', 222 }, { 'HelpKey6', 240 }, { 'HelpDesc6', 240 }, { 'HelpSecKeys', 276 },
+    { 'HelpHotRow1', 292 }, { 'HelpHotKey1', 310 }, { 'HelpHotDesc1', 310 }, { 'HelpHotRow2', 332 },
+    { 'HelpHotKey2', 350 }, { 'HelpHotDesc2', 350 }, { 'HelpHotHint', 386 }, { 'HelpSecData', 416 },
+    { 'HelpData1', 434 }, { 'HelpData2', 454 }, { 'HelpData3', 474 }, { 'HelpSecUpdates', 504 },
+    { 'HelpUpd11', 524 }, { 'HelpUpd11a', 524 }, { 'HelpUpd11b', 542 }, { 'HelpUpd10', 568 },
+    { 'HelpUpd10a', 568 }, { 'HelpUpd9', 594 }, { 'HelpUpd9a', 594 }, { 'HelpUpdNote', 616 },
+}
+local HELP_FIXED_M = { 'HelpTitle', 'HelpVersion', 'HelpSub', 'HelpClip', 'HelpWheel', 'HelpTrack', 'HelpThumb', 'HelpBarHit',
+    'HelpTipLabel', 'HelpTipState', 'HelpSwitch', 'HelpTipHint' }
+local HELP_FIXED_Y = { HelpTitle = 112, HelpVersion = 112, HelpSub = 134, HelpClip = 152, HelpWheel = 152, HelpTrack = 152, HelpThumb = 152, HelpBarHit = 152,
+    HelpTipLabel = 512, HelpTipState = 512, HelpSwitch = 498, HelpTipHint = 538 }
+local HELP_M = {}
+for _, n in ipairs(HELP_FIXED_M) do HELP_M[#HELP_M + 1] = n end
+for _, it in ipairs(HELP_SCROLL_M) do HELP_M[#HELP_M + 1] = it[1] end
+
+-- Help page is a fixed-height viewport; wheel / draggable progress thumb scroll it.
+local HELP_VIEW_Y, HELP_VIEW_H, HELP_CONTENT_H, HELP_THUMB_MIN = 152, 330, 632, 24
+local helpScroll, helpDragging, helpThumbH = 0, false, 180
+local function helpMaxScroll() return math.max(0, HELP_CONTENT_H - HELP_VIEW_H) end
 
 local function modeLabel(m)
     return ({ cycle = '周期循环', interval = '间隔单发', ['date'] = '日期单发', monthly = '月内循环' })[m] or m
@@ -182,6 +201,56 @@ local function readHints()
     hintOn = (d:sub(1, 1) == '1')
 end
 
+local function applyHelpScroll()
+    local maxS = helpMaxScroll()
+    if helpScroll < 0 then helpScroll = 0 elseif helpScroll > maxS then helpScroll = maxS end
+    for _, it in ipairs(HELP_SCROLL_M) do setOpt(it[1], 'Y', it[2] - helpScroll) end
+    local th = math.max(HELP_THUMB_MIN, math.floor(HELP_VIEW_H * HELP_VIEW_H / HELP_CONTENT_H + 0.5))
+    if th > HELP_VIEW_H then th = HELP_VIEW_H end
+    helpThumbH = th
+    local travel = HELP_VIEW_H - th
+    local ty = HELP_VIEW_Y + ((maxS > 0) and (helpScroll / maxS) * travel or 0)
+    local accent = PAL.accent or '245,201,123'
+    setOpt('HelpThumb', 'Y', math.floor(ty + 0.5))
+    setOpt('HelpThumb', 'Shape', 'Rectangle 0,0,4,' .. th .. ',2 | Fill Color ' .. accent .. ',195 | StrokeWidth 0')
+    for _, it in ipairs(HELP_SCROLL_M) do SKIN:Bang('!UpdateMeter', it[1]) end
+    SKIN:Bang('!UpdateMeter', 'HelpThumb')
+    SKIN:Bang('!Redraw')
+end
+
+function helpWheel(dir)
+    helpScroll = (helpScroll or 0) + (tonumber(dir) or 0) * 44
+    applyHelpScroll()
+end
+
+local function helpFromBar(y)
+    local maxS = helpMaxScroll()
+    if maxS <= 0 then helpScroll = 0; applyHelpScroll(); return end
+    local th = helpThumbH or 180
+    local travel = HELP_VIEW_H - th
+    if travel < 1 then travel = 1 end
+    local ratio = ((tonumber(y) or 0) - HELP_VIEW_Y - th / 2) / travel
+    if ratio < 0 then ratio = 0 elseif ratio > 1 then ratio = 1 end
+    helpScroll = ratio * maxS
+    applyHelpScroll()
+end
+
+function helpBarDown(y)
+    if currentTab ~= 'help' then return end
+    helpDragging = true
+    helpFromBar(y)
+end
+
+function helpBarDrag(y)
+    if not helpDragging then return end
+    helpFromBar(y)
+end
+
+function helpBarUp()
+    helpDragging = false
+    SKIN:Bang('!CommandMeasure', 'SettingsMouse', 'Stop')
+end
+
 local function paintHelp()
     local on = hintOn
     local accent = PAL.accent or '245,201,123'
@@ -197,9 +266,9 @@ local function paintHelp()
         setOpt('HelpTipState', 'FontColor', (PAL.textDim or '184,196,220') .. ',210')
     end
     for _, n in ipairs({ 'HelpSwitch', 'HelpTipState' }) do SKIN:Bang('!UpdateMeter', n) end
+    applyHelpScroll()
     SKIN:Bang('!Redraw')
 end
-
 function toggleHints()
     readHints()
     hintOn = not hintOn
@@ -278,7 +347,7 @@ local function applyHeight()
     elseif currentTab == 'skland' then
         cb = 399
     elseif currentTab == 'help' then
-        cb = 506
+        cb = 542
     else
         local isTable = (panelMode == 'cycle' or panelMode == 'monthly')
         if isTable then
@@ -364,6 +433,10 @@ local function applyTab()
     end
     showList(SKLAND_M, isK)
     showList(HELP_M, isH)
+    -- Hidden help meters at their real Y still made DynamicWindowSize keep a
+    -- transparent strip on weather/auto (help page is taller). Park them offscreen
+    -- when leaving Help and restore their base Y before painting Help again.
+    for n, y in pairs(HELP_FIXED_Y) do setOpt(n, 'Y', isH and y or -600) end
     vis('EditFocusRing', false)
     if isA then
         showList(AUTO_M, true)
