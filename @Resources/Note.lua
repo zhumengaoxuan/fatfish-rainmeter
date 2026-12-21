@@ -1443,18 +1443,30 @@ local function colLabel(c)
 end
 
 local handleHovering = false
-local function setHandleFade(hover)
+-- Grip B: 28x28 right-triangle mask (right angle bottom-right) + 4 right-aligned round-dot rows.
+-- The 4x4 grid is clipped by the mask to 1/2/3/4 = 10 dots; amber accent + faint amber wash.
+local function setHandleStyle(hover)
     local acc = C.accent
-    if hover then
-        setOpt('HandleMask', 'HandleMaskGrad', '225 | ' .. acc .. ',20;0.00 | ' .. acc .. ',20;0.45 | ' .. acc .. ',120;0.58 | ' .. acc .. ',230;0.69 | ' .. acc .. ',255;0.79 | ' .. acc .. ',255;1.00')
-    else
-        setOpt('HandleMask', 'HandleMaskGrad', '225 | ' .. acc .. ',0;0.00 | ' .. acc .. ',0;0.45 | ' .. acc .. ',75;0.58 | ' .. acc .. ',185;0.69 | ' .. acc .. ',255;0.79 | ' .. acc .. ',255;1.00')
+    local s = scale
+    local sw = string.format('%.2f', math.max(1.5, 2.5 * s))
+    local function q(v) return string.format('%.2f', v * s) end
+    setOpt('HandleMask', 'HandleTri', q(28) .. ',0 | LineTo ' .. q(28) .. ',' .. q(28) .. ' | LineTo 0,' .. q(28) .. ' | ClosePath 1')
+    setOpt('HandleMask', 'Shape', 'Path HandleTri | Fill Color 255,255,255,255 | StrokeWidth 0')
+    setOpt('Handle', 'Shape', 'Rectangle 0,0,' .. q(28) .. ',' .. q(28) .. ' | Fill Color ' .. acc .. ',' .. (hover and 42 or 26) .. ' | StrokeWidth 0')
+    local base = ' | StrokeWidth ' .. sw .. ' | StrokeStartCap Round | StrokeEndCap Round | StrokeDashCap Round | StrokeDashes 0,2.0 | Stroke Color ' .. acc .. ',' .. (hover and 230 or 155)
+    local rows = { { 24, 8 }, { 19, 13 }, { 14, 18 }, { 9, 23 } }
+    local hend = string.format('%.2f', 24 * s + 0.5)
+    for i, r in ipairs(rows) do
+        local x1, y = q(r[1]), q(r[2])
+        local x2 = (i == 1) and q(24) or hend
+        setOpt('Handle', 'Shape' .. (i + 1), 'Line ' .. x1 .. ',' .. y .. ',' .. x2 .. ',' .. y .. base)
     end
+    setOpt('Handle', 'Shape6', '')
 end
 
 function handleHover(on)
     handleHovering = (tonumber(on) or 0) ~= 0
-    setHandleFade(handleHovering)
+    setHandleStyle(handleHovering)
     SKIN:Bang('!UpdateMeter', 'HandleMask')
     SKIN:Bang('!UpdateMeter', 'Handle')
     SKIN:Bang('!Redraw')
@@ -1464,19 +1476,7 @@ local function applyTheme()
     local th = themeColors()
     setOpt('WeatherText', 'FontColor', C.accent .. ',255')
     setOpt('AddBtn', 'Shape', 'Ellipse ' .. rnd(17 * scale) .. ',' .. rnd(17 * scale) .. ',' .. rnd(17 * scale) .. ' | Fill Color ' .. th.accent .. ',45 | StrokeWidth 1 | Stroke Color ' .. th.accent .. ',150')
-    -- Handle: 3 right-aligned round-dot rows (1/2/3 dots) forming a right triangle whose
-    -- right angle sits at the bottom-right corner; overall 135deg fade via HandleMask.
-    -- local 26x26 canvas; dots: (21,10) | (16,15)(21,15) | (11,20)(16,20)(21,20).
-    local hsw = string.format('%.2f', math.max(1.5, 2.5 * scale))
-    local function hf(v) return string.format('%.2f', v * scale) end
-    local hbase = ' | StrokeWidth ' .. hsw .. ' | StrokeStartCap Round | StrokeEndCap Round | StrokeDashCap Round | StrokeDashes 0,2.0 | Stroke Color ' .. C.accent .. ',255'
-    setOpt('HandleMask', 'Shape', 'Rectangle 0,0,' .. rnd(26 * scale) .. ',' .. rnd(26 * scale) .. ' | Fill LinearGradient HandleMaskGrad | StrokeWidth 0')
-    setOpt('Handle', 'Shape', 'Line ' .. hf(21) .. ',' .. hf(10) .. ',' .. hf(21) .. ',' .. hf(10) .. hbase)
-    local hend = string.format('%.2f', 21 * scale + 0.5)
-    setOpt('Handle', 'Shape2', 'Line ' .. hf(16) .. ',' .. hf(15) .. ',' .. hend .. ',' .. hf(15) .. hbase)
-    setOpt('Handle', 'Shape3', 'Line ' .. hf(11) .. ',' .. hf(20) .. ',' .. hend .. ',' .. hf(20) .. hbase)
-    setOpt('Handle', 'Shape4', '')
-    setHandleFade(false)
+    setHandleStyle(false)
     for i = 0, 5 do setOpt('ColHead' .. i, 'FontColor', th.head); setOpt('ColHead' .. i, 'InlineSetting', 'Color | ' .. C.accent .. ',255'); setOpt('ColHead' .. i, 'InlinePattern', '·.*') end
     for i = 0, 5 do setOpt('ColWx' .. i, 'FontColor', '' .. C.text .. ',150') end
 end
@@ -1897,11 +1897,11 @@ layout = function()
     show('TopDivider')
     show('TopDivider')
     -- 缩放/布局
-    local hpx, hpy = w - rnd(33 * scale), h - rnd(33 * scale)   -- net up-left 5px (was -10, pulled back +5,+5)
+    local hpx, hpy = w - rnd(36 * scale), h - rnd(36 * scale)   -- 28x28 triangle; right angle at w-8,h-8
     setOpt('HandleMask', 'X', hpx); setOpt('HandleMask', 'Y', hpy)
     setOpt('Handle', 'X', 0); setOpt('Handle', 'Y', 0)   -- first content meter is relative to container top-left
-    -- hit zone: original 26x26 at w-28,h-28, right of the cards; fully covers the pulled-back dots
-    setOpt('HandleHit', 'X', w - rnd(28 * scale)); setOpt('HandleHit', 'Y', h - rnd(28 * scale))
+    -- hit zone: stays right of the cards (x from w-28); reaches 3px above the top dot (y=h-28)
+    setOpt('HandleHit', 'X', w - rnd(28 * scale)); setOpt('HandleHit', 'Y', h - rnd(31 * scale))
     show('HandleMask'); show('Handle'); show('HandleHit')
     -- 顶部农历行：强制按「今天」重算，不受翻页/选中日期影响
     SKIN:Bang('!UpdateMeasure', 'LunarParent')
@@ -2586,7 +2586,7 @@ function scaleTipShow(v, hit)
     local hx, hy = 0, 0
     if hm then hx = hm:GetX(true) or 0; hy = hm:GetY(true) or 0 end
     local hr = rnd(8 * scale)
-    local hcx, hcy = rnd(15 * scale), rnd(14 * scale)
+    local hcx, hcy = rnd(17 * scale), rnd(16 * scale)
     local w = tonumber(SKIN:GetVariable('SW')) or 0
 
     setOpt('ScaleTip', 'Text', txt)
