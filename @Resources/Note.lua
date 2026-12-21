@@ -1897,11 +1897,11 @@ layout = function()
     show('TopDivider')
     show('TopDivider')
     -- 缩放/布局
-    local hpx, hpy = w - rnd(38 * scale), h - rnd(38 * scale)   -- grip moved up-left 10px
+    local hpx, hpy = w - rnd(33 * scale), h - rnd(33 * scale)   -- net up-left 5px (was -10, pulled back +5,+5)
     setOpt('HandleMask', 'X', hpx); setOpt('HandleMask', 'Y', hpy)
     setOpt('Handle', 'X', 0); setOpt('Handle', 'Y', 0)   -- first content meter is relative to container top-left
-    -- hit zone stays right of the cards (x starts at w-28) and reaches 3px above the top dot
-    setOpt('HandleHit', 'X', w - rnd(28 * scale)); setOpt('HandleHit', 'Y', h - rnd(31 * scale))
+    -- hit zone: original 26x26 at w-28,h-28, right of the cards; fully covers the pulled-back dots
+    setOpt('HandleHit', 'X', w - rnd(28 * scale)); setOpt('HandleHit', 'Y', h - rnd(28 * scale))
     show('HandleMask'); show('Handle'); show('HandleHit')
     -- 顶部农历行：强制按「今天」重算，不受翻页/选中日期影响
     SKIN:Bang('!UpdateMeasure', 'LunarParent')
