@@ -20,7 +20,7 @@ FatFishNote / Note.lua
 
 -- FatFishNote.lua v3 —— 列=日期 / 翻页 / 主题 / AI 导入 / 日天气
 local MAXN = 30
-local B_CARD_W, B_GAP_X, B_MARGIN, B_HEADER, B_GAP_Y, B_BOTTOM, B_CARD_H = 240, 24, 25, 104, 8, 25, 124
+local B_CARD_W, B_GAP_X, B_MARGIN, B_HEADER, B_GAP_Y, B_BOTTOM, B_CARD_H = 240, 24, 22, 104, 8, 22, 124
 local MAX_COLS = 6
 local PAGE_MAX = 4
 local SCALE_MIN, SCALE_MAX = 0.6, 2.5
@@ -1908,8 +1908,12 @@ layout = function()
     local hpx, hpy = w - rnd(36 * scale), h - rnd(36 * scale)   -- 28x28 canvas, 8px inset from board edge
     setOpt('HandleMask', 'X', hpx); setOpt('HandleMask', 'Y', hpy)
     setOpt('Handle', 'X', 0); setOpt('Handle', 'Y', 0)   -- first content meter is relative to container top-left
-    -- hit zone: the whole free 26x26 corner square (cards end at w-28, h-28)
+    -- hit zone: 26x26 corner box, but L-shaped so it never overlaps the card corner,
+    -- which now reaches local (6,6) of the box after the 22px margins.
     setOpt('HandleHit', 'X', w - rnd(28 * scale)); setOpt('HandleHit', 'Y', h - rnd(28 * scale))
+    local hh6, hh20, hh26 = rnd(6 * scale), rnd(20 * scale), rnd(26 * scale)
+    setOpt('HandleHit', 'Shape', 'Rectangle ' .. hh6 .. ',0,' .. hh20 .. ',' .. hh26 .. ' | Fill Color 0,0,0,1 | StrokeWidth 0')
+    setOpt('HandleHit', 'Shape2', 'Rectangle 0,' .. hh6 .. ',' .. hh6 .. ',' .. hh20 .. ' | Fill Color 0,0,0,1 | StrokeWidth 0')
     show('HandleMask'); show('Handle'); show('HandleHit')
     -- 顶部农历行：强制按「今天」重算，不受翻页/选中日期影响
     SKIN:Bang('!UpdateMeasure', 'LunarParent')
