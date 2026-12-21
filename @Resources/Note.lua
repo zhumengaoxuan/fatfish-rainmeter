@@ -1443,31 +1443,34 @@ local function colLabel(c)
 end
 
 local handleHovering = false
--- Grip B: 28x28 right-triangle mask (right angle bottom-right) + 4 right-aligned round-dot rows.
--- The 4x4 grid is clipped by the mask to 1/2/3/4 = 10 dots; amber accent + faint amber wash.
+-- Scheme 3: classic rounded diagonal stripes at the bottom-right corner.
+-- Three champagne-gold round-cap bars (increasing length/brightness inward), hover adds a soft halo.
 local function setHandleStyle(hover)
     local acc = C.accent
     local s = scale
-    local sw = string.format('%.2f', math.max(1.5, 2.5 * s))
     local function q(v) return string.format('%.2f', v * s) end
-    setOpt('HandleMask', 'HandleTri', q(28) .. ',0 | LineTo ' .. q(28) .. ',' .. q(28) .. ' | LineTo 0,' .. q(28) .. ' | ClosePath 1')
-    -- idle: short fade from the hypotenuse (t=0.50) to full 6px inward (t=0.65); hover: fade cancelled (solid mask).
-    if hover then
-        setOpt('HandleMask', 'Shape', 'Path HandleTri | Fill Color 255,255,255,255 | StrokeWidth 0')
-    else
-        setOpt('HandleMask', 'HandleMaskGrad', '225 | 255,255,255,0;0.50 | 255,255,255,255;0.65 | 255,255,255,255;1.00')
-        setOpt('HandleMask', 'Shape', 'Path HandleTri | Fill LinearGradient HandleMaskGrad | StrokeWidth 0')
+    -- container is a plain 28x28 mask now (no triangle, no fade); the meter just clips at the canvas edge.
+    setOpt('HandleMask', 'Shape', 'Rectangle 0,0,' .. q(28) .. ',' .. q(28) .. ' | Fill Color 255,255,255,255 | StrokeWidth 0')
+    -- three parallel '/' bars: centered on x=y diagonal, x+y = 27 / 35 / 43, increasing half-extents.
+    local bars = { { 27, 2.6, 160 }, { 35, 3.8, 190 }, { 43, 3.9, 220 } }
+    local glowA = hover and 46 or 10
+    local gsw = string.format('%.2f', 7.5 * s)
+    local bsw = string.format('%.2f', 3.4 * s)
+    for i, b in ipairs(bars) do
+        local c, t = b[1], b[2]
+        local x1, y1, x2, y2 = q(c / 2 - t), q(c / 2 + t), q(c / 2 + t), q(c / 2 - t)
+        -- glow layer (behind)
+        setOpt('Handle', 'Shape' .. (i == 1 and '' or i), 'Line ' .. x1 .. ',' .. y1 .. ',' .. x2 .. ',' .. y2
+            .. ' | StrokeWidth ' .. gsw .. ' | StrokeStartCap Round | StrokeEndCap Round | Stroke Color ' .. acc .. ',' .. glowA)
+        -- crisp bar (drawn after all glow shapes, below)
     end
-    setOpt('Handle', 'Shape', 'Rectangle 0,0,' .. q(28) .. ',' .. q(28) .. ' | Fill Color 208,212,220,' .. (hover and 52 or 34) .. ' | StrokeWidth 0')
-    local base = ' | StrokeWidth ' .. sw .. ' | StrokeStartCap Round | StrokeEndCap Round | StrokeDashCap Round | StrokeDashes 0,2.0 | Stroke Color ' .. acc .. ',' .. (hover and 230 or 155)
-    local rows = { { 24, 8 }, { 19, 13 }, { 14, 18 }, { 9, 23 } }
-    local hend = string.format('%.2f', 24 * s + 0.5)
-    for i, r in ipairs(rows) do
-        local x1, y = q(r[1]), q(r[2])
-        local x2 = (i == 1) and q(24) or hend
-        setOpt('Handle', 'Shape' .. (i + 1), 'Line ' .. x1 .. ',' .. y .. ',' .. x2 .. ',' .. y .. base)
+    for i, b in ipairs(bars) do
+        local c, t = b[1], b[2]
+        local x1, y1, x2, y2 = q(c / 2 - t), q(c / 2 + t), q(c / 2 + t), q(c / 2 - t)
+        setOpt('Handle', 'Shape' .. (i + 3), 'Line ' .. x1 .. ',' .. y1 .. ',' .. x2 .. ',' .. y2
+            .. ' | StrokeWidth ' .. bsw .. ' | StrokeStartCap Round | StrokeEndCap Round | Stroke Color ' .. acc .. ',' .. (hover and 255 or b[3]))
     end
-    setOpt('Handle', 'Shape6', '')
+    setOpt('Handle', 'Shape7', '')
 end
 
 function handleHover(on)
@@ -1903,11 +1906,11 @@ layout = function()
     show('TopDivider')
     show('TopDivider')
     -- 缩放/布局
-    local hpx, hpy = w - rnd(36 * scale), h - rnd(36 * scale)   -- 28x28 triangle; right angle at w-8,h-8
+    local hpx, hpy = w - rnd(36 * scale), h - rnd(36 * scale)   -- 28x28 canvas, 8px inset from board edge
     setOpt('HandleMask', 'X', hpx); setOpt('HandleMask', 'Y', hpy)
     setOpt('Handle', 'X', 0); setOpt('Handle', 'Y', 0)   -- first content meter is relative to container top-left
-    -- hit zone: stays right of the cards (x from w-28); reaches 3px above the top dot (y=h-28)
-    setOpt('HandleHit', 'X', w - rnd(28 * scale)); setOpt('HandleHit', 'Y', h - rnd(31 * scale))
+    -- hit zone: the whole free 26x26 corner square (cards end at w-28, h-28)
+    setOpt('HandleHit', 'X', w - rnd(28 * scale)); setOpt('HandleHit', 'Y', h - rnd(28 * scale))
     show('HandleMask'); show('Handle'); show('HandleHit')
     -- 顶部农历行：强制按「今天」重算，不受翻页/选中日期影响
     SKIN:Bang('!UpdateMeasure', 'LunarParent')
@@ -2592,7 +2595,7 @@ function scaleTipShow(v, hit)
     local hx, hy = 0, 0
     if hm then hx = hm:GetX(true) or 0; hy = hm:GetY(true) or 0 end
     local hr = rnd(8 * scale)
-    local hcx, hcy = rnd(17 * scale), rnd(16 * scale)
+    local hcx, hcy = rnd(18 * scale), rnd(18 * scale)
     local w = tonumber(SKIN:GetVariable('SW')) or 0
 
     setOpt('ScaleTip', 'Text', txt)
