@@ -837,7 +837,7 @@ function compactNotes()
 end
 
 local function buildColumns()
-    local dragging = (dragIdx and dragIdx >= 1) or NEW_DRAG or (FAVUI and (FAVUI.drag or FAVUI.dropping))
+    local dragging = (dragIdx and dragIdx >= 1) or NEW_DRAG or (FAVUI and (FAVUI.drag or FAVUI.dropping or FAVUI.favCopy)) or (COPY and COPY.idx)
     if not dragging then
         -- 只裁尾部空行列；中间空列代表「该日无便签」，必须保留，否则日期错位
         local lastCol = 0
@@ -1915,6 +1915,7 @@ layout = function()
     setOpt('HandleHit', 'Shape', 'Rectangle ' .. hh6 .. ',0,' .. hh20 .. ',' .. hh26 .. ' | Fill Color 0,0,0,1 | StrokeWidth 0')
     setOpt('HandleHit', 'Shape2', 'Rectangle 0,' .. hh6 .. ',' .. hh6 .. ',' .. hh20 .. ' | Fill Color 0,0,0,1 | StrokeWidth 0')
     show('HandleMask'); show('Handle'); show('HandleHit')
+    setOpt('CopyCatcher', 'Shape', 'Rectangle 0,0,' .. w .. ',' .. h .. ' | Fill Color 0,0,0,1 | StrokeWidth 0')
     -- 顶部农历行：强制按「今天」重算，不受翻页/选中日期影响
     SKIN:Bang('!UpdateMeasure', 'LunarParent')
     SKIN:Bang('!UpdateMeasure', 'LunarDate')
@@ -2365,6 +2366,49 @@ function insertRowAt(c, r, y)
     if (tonumber(y) or 0) >= mid then return r + 1 end
     return r
 end
+-- Where an inserted (copy/new) card will actually land: an empty column is always top row (1),
+-- and a drop below the last card clamps to the end of that column.
+function landingRowForInsert(c, r, y)
+    local list = colLists[c]
+    local n = list and #list or 0
+    if n == 0 then return 1 end
+    local ir = insertRowAt(c, r, y) or r or 1
+    if ir < 1 then ir = 1 elseif ir > n + 1 then ir = n + 1 end
+    return ir
+end
+
+-- Final row a moved note will occupy (after removing its source from the same column).
+function moveLandingRow(from, c, r, y)
+    local kind, sc, sr = sourceSlotOf(from)
+    local list = colLists[c]
+    local n = list and #list or 0
+    if not (kind == 'date' and sc == c) then
+        return landingRowForInsert(c, r, y)
+    end
+    local raw = tonumber(r) or 1
+    local ir = insertRowAt(c, r, y) or raw
+    local eff = ir
+    if sr and sr < raw then eff = eff - 1 end
+    local m = n - 1
+    if m < 0 then m = 0 end
+    if eff < 1 then eff = 1 elseif eff > m + 1 then eff = m + 1 end
+    return eff
+end
+
+-- Dashed outline around the source slot = dropping here keeps the card in place.
+function showOwnHint(c, r, cardW, n)
+    local col = noteAccentColor(n, C.accent)
+    local margin, cw, gapX, header = metrics()
+    local x = margin + fixedW() + (c - 1) * (cw + gapX)
+    local y = header + (r - 1) * pitch
+    setOpt('DropHint', 'Shape', 'Rectangle 0,0,' .. cardW .. ',' .. cardH .. ',' .. rnd(12 * scale)
+        .. ' | Fill Color ' .. col .. ',14 | StrokeWidth 2 | Stroke Color ' .. col .. ',150 | StrokeDashes 2,2')
+    setOpt('DropHint', 'Shape2', '')
+    setOpt('DropHint', 'X', rnd(x)); setOpt('DropHint', 'Y', rnd(y))
+    SKIN:Bang('!UpdateMeter', 'DropHint')
+    show('DropHint')
+end
+
 function showInsertHint(c, ir, cardW, n, fallbackCol)
     local col = noteAccentColor(n, fallbackCol)
     local margin, cw, gapX, header, gapY = metrics()
@@ -2739,15 +2783,17 @@ function drag(x, y)
     local c, r, ok = targetCellSmart(x, y)
     if ok and c and r then
         dragRawRow = r
-        if sourceIsTargetSlot(dragIdx, c, r, nil) then
-            -- hovering its own slot: not an insertion target
+        local _, cardW = metrics()
+        local f = moveLandingRow(dragIdx, c, r, y)
+        local kind, sc, sr = sourceSlotOf(dragIdx)
+        if kind == 'date' and sc == c and sr == f then
+            -- final position equals its current slot: dashed "stays here" outline
             dragCol = nil; dragTo = nil
-            hide('DropHint')
+            showOwnHint(c, f, cardW, notes[dragIdx])
             hintValid = false
         else
-            local _, cardW = metrics()
             local ir = insertRowAt(c, r, y)
-            showInsertHint(c, ir, cardW, notes[dragIdx])
+            showInsertHint(c, f, cardW, notes[dragIdx])
             dragCol = c
             dragTo = ir
             hintValid = true
@@ -4349,16 +4395,14 @@ end
 function dragCopy(x, y)
     if not COPY.idx then return end
     local dx, dy = x - COPY.sx, y - COPY.sy
-    -- Right-drag needs a deliberately larger travel than a click's jitter;
-    -- below this it still counts as a right-click (opens the picker).
     local minPx = math.max(10, rnd(18 * scale))
     if COPY.pending and math.sqrt(dx * dx + dy * dy) < minPx then return end
     COPY.pending = false
     COPY.moved = true
+    show('CopyCatcher')
     hoverIdx = -1; refreshDel(); hide('SelRing')
     local n = notes[COPY.idx]
     if not n then return end
-    -- 和左键拖拽同一套幽灵卡：ini 默认尺寸、同一套抓取偏移与板内边界夹取
     if not COPY.shown then
         COPY.shown = true
         paintGhostCard(n, C.accent .. ',190')
@@ -4366,16 +4410,9 @@ function dragCopy(x, y)
         show('GhostCard'); show('GhostName'); show('GhostText')
     end
     ghostFollowXY(x, y, COPY.grabDX, COPY.grabDY)
-    -- 拖进常驻区：和左键一样显示常驻区的落点框
     if fixedHit(x, y) then
         local margin, cardW, gapX, header = metrics()
         local fr = fixedSlotAt(y)
-        if sourceIsTargetSlot(COPY.idx, nil, nil, fr) then
-            COPY.fixedSlot = nil; COPY.col, COPY.row = nil, nil
-            hide('DropHint')
-            SKIN:Bang('!Redraw')
-            return
-        end
         COPY.fixedSlot = fr
         COPY.col, COPY.row = nil, nil
         local fy = header + math.min(math.max(0, (rows or 1) - 1), math.max(0, fr - (FIXUI and FIXUI.scroll or 0) - 1)) * pitch
@@ -4386,11 +4423,13 @@ function dragCopy(x, y)
     end
     COPY.fixedSlot = nil
     local c, r, ok = targetCellSmart(x, y)
-    if ok and c and c >= 1 and not sourceIsTargetSlot(COPY.idx, c, r, nil) then
+    if ok and c and c >= 1 and r then
         local _, cardW = metrics()
-        local ir = insertRowAt(c, r, y)
-        showInsertHint(c, ir, cardW, n)
-        COPY.col, COPY.row = c, ir
+        local f = landingRowForInsert(c, r, y)
+        showInsertHint(c, f, cardW, n)
+        COPY.col, COPY.row = c, f
+        -- after expansion, move the ghost inside the new bounds on the same event
+        ghostFollowXY(x, y, COPY.grabDX, COPY.grabDY)
     else
         hide('DropHint')
         COPY.col, COPY.row = nil, nil
@@ -4401,12 +4440,20 @@ end
 function dropCopy(x, y)
     local i = COPY.idx
     if not i then return end
+    hide('CopyCatcher')
     x = tonumber(x) or COPY.x
     y = tonumber(y) or COPY.y
     local moved = COPY.moved
     local c, r = COPY.col, COPY.row
+    local fr = COPY.fixedSlot
+    -- fallback only when dragCopy never got a valid target; keep COPY state alive so expansion persists
+    if moved and (not c or not r) and x and y and not fixedHit(x, y) then
+        local cc, rr, ok = targetCellSmart(x, y)
+        if ok and cc and cc >= 1 then c, r = cc, landingRowForInsert(cc, rr, y) end
+    end
     COPY.idx = nil; COPY.pending = false; COPY.moved = false
     COPY.col, COPY.row = nil, nil
+    COPY.fixedSlot = nil
     SKIN:Bang('!CommandMeasure', 'MeasureMouseR', 'Stop')
     hide('DropHint')
     hideGhost()
@@ -4422,34 +4469,22 @@ function dropCopy(x, y)
     end
     local src = notes[i]
     if not src then layout(); return end
-    -- 拖进常驻区：复制体直接 pin 到常驻区
+    -- into fixed area: copy directly pins; dropping on its own slot also duplicates now
     if fixedHit(x, y) then
-        local fr = fixedSlotAt(y)
-        if sourceIsTargetSlot(i, nil, nil, fr) then
-            -- dropped back onto its own pinned slot: cancel, do not duplicate
-            SKIN:Bang('!UpdateMeter', '*')
-            SKIN:Bang('!Redraw')
-            return
-        end
-        insertPinnedAt(fr, { date = src.date, name = src.name, text = src.text, src = 'user', theme = src.theme, img = src.img })
+        local slot = fr or fixedSlotAt(y)
+        insertPinnedAt(slot, { date = src.date, name = src.name, text = src.text, src = 'user', theme = src.theme, img = src.img })
         writeAll(); layout(); autoGen(); layout()
         SKIN:Bang('!UpdateMeter', '*')
         SKIN:Bang('!Redraw')
         return
     end
-    c, r, ok = targetCellSmart(x, y)
-    if ok and c and c >= 1 then
-        if sourceIsTargetSlot(i, c, r, nil) then
-            -- short right-drag released on the source card: do nothing
-        else
-            local d = colDate(c)
-            local ir = insertRowAt(c, r, y)
-            insertAt(d, math.max(1, ir or 1), { date = d, name = src.name, text = src.text, src = 'user', theme = src.theme, img = src.img })
-            writeAll()
-            layout()
-            autoGen()
-            layout()
-        end
+    if c and c >= 1 and r then
+        local d = colDate(c)
+        insertAt(d, math.max(1, r), { date = d, name = src.name, text = src.text, src = 'user', theme = src.theme, img = src.img })
+        writeAll()
+        layout()
+        autoGen()
+        layout()
     end
     SKIN:Bang('!UpdateMeter', '*')
     SKIN:Bang('!Redraw')
@@ -4481,6 +4516,7 @@ function dragFavCopy(x, y)
         if math.sqrt((x - st.sx) ^ 2 + (y - st.sy) ^ 2) < 6 then return end
         st.pending = false
         st.moved = true
+        show('CopyCatcher')
     end
     local list = favLoad()
     local it = list[st.idx]
@@ -4493,11 +4529,11 @@ function dragFavCopy(x, y)
     show('GhostCard'); show('GhostName'); show('GhostText')
 
     local c, r, ok = targetCellSmart(x, y)
-    if ok and c and c >= 1 then
+    if ok and c and c >= 1 and r then
         local _, cardW = metrics()
-        local ir = insertRowAt(c, r, y)
-        showInsertHint(c, ir, cardW, it)
-        FAVUI.favCopy.col, FAVUI.favCopy.row = c, ir
+        local f = landingRowForInsert(c, r, y)
+        showInsertHint(c, f, cardW, it)
+        FAVUI.favCopy.col, FAVUI.favCopy.row = c, f
     else
         hide('DropHint')
         FAVUI.favCopy.col, FAVUI.favCopy.row = nil, nil
@@ -4509,8 +4545,14 @@ end
 function dropFavCopy(x, y)
     local st = FAVUI.favCopy
     if not st then return end
+    hide('CopyCatcher')
     local idx = st.idx
     local moved = st.moved
+    local c, r = st.col, st.row
+    if moved and (not c or not r) and x and y and not favZoneHit(x, y) and not fixedHit(x, y) then
+        local cc, rr, ok = targetCellSmart(x, y)
+        if ok and cc and cc >= 1 then c, r = cc, landingRowForInsert(cc, rr, y) end
+    end
     FAVUI.favCopy = nil
     hide('DropHint')
     hideGhost()
@@ -4529,14 +4571,12 @@ function dropFavCopy(x, y)
         favRestore(idx, todayStr(), nil, true)
         return
     end
-    local c, r, ok = targetCellSmart(x or 0, y or 0)
-    if ok and c and c >= 1 then
+    if c and c >= 1 and r then
         local list = favLoad()
         local it = list[idx]
         if it then
             local d = colDate(c)
-            local ir = insertRowAt(c, r, y or 0)
-            insertAt(d, math.max(1, ir or 1), {
+            insertAt(d, math.max(1, r), {
                 date = d, name = it.name, text = it.text, src = 'user', theme = it.theme or 1,
             })
             writeAll()
