@@ -180,8 +180,8 @@ local function startGeo(q)
     SKIN:Bang('!CommandMeasure', 'GeoQuery', 'Update')
 end
 
--- 城市查询：Open-Meteo 的中文裸名排序会先命中同名村镇（如“大同”先出黑龙江/贵州的村）。
--- 一次取 20 个候选，按 population 选主城；裸名候选都没有人口（大同）时再补“市”查一次。
+-- 城市查询：Open-Meteo 的中文裸名排序可能先命中同名村镇，需要按人口再筛主城。
+-- 一次取 20 个候选，按 population 选主城；裸名候选都没有人口时再补“市”查一次。
 function lookup(name)
     pcall(resolveCity)
     name = trim(name)
