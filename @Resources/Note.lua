@@ -4989,7 +4989,7 @@ local BGLED_SLOTS = { {}, {}, {} }
 
 function bgLedLayout(w, h)
     BGLED_ANCHORS = {}
-    local step = 64
+    local step = 20
     local half = step / 2
     local j = 0
     local y = half
