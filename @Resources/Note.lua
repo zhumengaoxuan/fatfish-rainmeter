@@ -2115,10 +2115,7 @@ layout = function()
     ring()
     local gk = cols .. 'x' .. rows
     if gk ~= lastGrid then lastGrid = gk; writeAll() end
-    -- During a scaling drag layout() can run on every mouse move. The normal 16 ms
-    -- update cycle already updates all meters; forcing !Update here repeats the whole
-    -- 600+ meter pass per mouse event and makes scaling stutter.
-    if not DRAG.scaling then SKIN:Bang('!Update') end
+    SKIN:Bang('!Update')
     SKIN:Bang('!Redraw')
 end
 
