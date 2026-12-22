@@ -2815,16 +2815,17 @@ function drag(x, y)
     if ok and c and r then
         dragRawRow = r
         local _, cardW = metrics()
-        local f = moveLandingRow(dragIdx, c, r, y)
+        local ir = insertRowAt(c, r, y)
         local kind, sc, sr = sourceSlotOf(dragIdx)
-        if kind == 'date' and sc == c and sr == f then
-            -- final position equals its current slot: dashed "stays here" outline
+        if kind == 'date' and sc == c and sr and (ir == sr or ir == sr + 1) then
+            -- inserting immediately before/after itself is a no-op: dashed outline at the source row
             dragCol = nil; dragTo = nil
-            showOwnHint(c, f, cardW, notes[dragIdx])
+            showOwnHint(c, sr, cardW, notes[dragIdx])
             DRAG.hintValid = false
         else
-            local ir = insertRowAt(c, r, y)
-            showInsertHint(c, f, cardW, notes[dragIdx])
+            -- preview the insertion gap in the original column; drop() passes this same ir to
+            -- moveNoteToDate(), which then adjusts for removal of the source card above the gap.
+            showInsertHint(c, ir, cardW, notes[dragIdx])
             dragCol = c
             dragTo = ir
             DRAG.hintValid = true
