@@ -241,7 +241,7 @@ local pitch, cardH = 0, 0; rows = 1
 local scaling = false
 local lastGrid = ''
 local newGrabDX, newGrabDY = 0, 0
-local scaleStart, scaleDownX, scaleDownY = 1, 0, 0
+local SCALED = { start = 1, downX = 0, downY = 0, tipKey = nil }
 local hintValid = true
 local baseDate = ''
 local colLists = {}
@@ -2665,15 +2665,14 @@ local function snapValue(v, maxS)
 end
 
 
-local scaleTipKey = nil
 
 -- 拖动全程显示当前百分比：固定 11 号字（不随倍率放大），胶囊底放在手柄正上方；
 -- 贴到窗口右边时向左收，避免旧版在右下角被裁掉。
 function scaleTipShow(v, hit)
     local txt = string.format('%d%%', math.floor(v * 100 + 0.5))
     local key = txt .. (hit and 's' or 'n') .. '|' .. tostring(scale)
-    if key == scaleTipKey then return end
-    scaleTipKey = key
+    if key == SCALED.tipKey then return end
+    SCALED.tipKey = key
 
     local hm = SKIN:GetMeter('Handle')
     local hx, hy = 0, 0
@@ -2708,7 +2707,7 @@ function scaleTipShow(v, hit)
 end
 
 function scaleTipHide()
-    scaleTipKey = nil
+    SCALED.tipKey = nil
     hide('ScaleTipBg')
     hide('ScaleTip')
     snapHold = nil
@@ -2716,11 +2715,11 @@ end
 
 function beginScale(mname, mx, my)
     scaling = true
-    scaleStart = scale
+    SCALED.start = scale
     local m = SKIN:GetMeter(tostring(mname))
     local ax, ay = 0, 0
     if m then ax = m:GetX(true) or 0; ay = m:GetY(true) or 0 end
-    scaleDownX, scaleDownY = ax + (tonumber(mx) or 0), ay + (tonumber(my) or 0)
+    SCALED.downX, SCALED.downY = ax + (tonumber(mx) or 0), ay + (tonumber(my) or 0)
     dragIdx = -1
     hide('DropHint')
     scaleTipShow(scale, false)   -- 按下就显示当前倍率，不等吸附
@@ -2786,7 +2785,7 @@ function drag(x, y)
         local maxS = maxScaleFor(rows)
         -- 灵敏度：(dx+dy) 每 1500px = 1.0 倍。旧值 2000 在 2560x1440 上从 1.0 最多只能拖到约 2.40，
         -- 到不了新的 2.5 上限；1500 时 1.0->2.5 需 2250px，屏幕内可达（0.6->2.5 也够）。
-        local raw = clamp(scaleStart + ((x - scaleDownX) + (y - scaleDownY)) / 1500, SCALE_MIN, maxS)
+        local raw = clamp(SCALED.start + ((x - SCALED.downX) + (y - SCALED.downY)) / 1500, SCALE_MIN, maxS)
         local ns, hit = snapValue(raw, maxS)
         if math.abs(ns - scale) > 0.004 then scale = ns; layout() end
         scaleTipShow(ns, hit)   -- 全程显示：未吸附时也显示当前百分比
@@ -3329,16 +3328,14 @@ local function autoPaths()
     AUTO_ALT = d .. 'autonote_alt.txt'
 end
 pcall(autoPaths)
-local autoRules, autoCycle, autoBase = nil, 2, '2026-01-01'
-local autoMode, autoInterval, autoTName, autoTText = 'cycle', 7, '交周报', ''
-local autoDDay, autoDName, autoDText = 1, '月报', '汇总本月情况'
+local AUTOR = { rules = nil, cycle = 2, base = '2026-01-01', mode = 'cycle', interval = 7, tName = '交周报', tText = '', dDay = 1, dName = '月报', dText = '汇总本月情况' }
 
 function loadAuto()
     if not AUTO_FILE then pcall(autoPaths) end
-    if autoRules then return end
-    autoRules = {}
-    autoCycle = 2
-    autoBase = '2026-01-01'
+    if AUTOR.rules then return end
+    AUTOR.rules = {}
+    AUTOR.cycle = 2
+    AUTOR.base = '2026-01-01'
     local data = readFile(AUTO_FILE) or readFile(AUTO_ALT)
     if data then
         for line in tostring(data):gmatch('[^\r\n]+') do
@@ -3353,32 +3350,32 @@ function loadAuto()
             local iv = line:match('^#interval%s+(%d+)')
             local tn = line:match('^#tname%s+(.+)$')
             local tx = line:match('^#ttext%s+(.+)$')
-            if md then autoMode = md end
+            if md then AUTOR.mode = md end
             local dd = line:match('^#dday%s+(%d+)')
             local dn = line:match('^#dname%s+(.+)$')
             local dt = line:match('^#dtext%s+(.+)$')
-            if dd then autoDDay = math.max(1, math.min(31, tonumber(dd))) end
-            if dn then autoDName = dn end
-            if dt then autoDText = dt end
-            if iv then autoInterval = math.max(1, tonumber(iv)) end
-            if tn then autoTName = tn end
-            if tx then autoTText = tx end
-            if c then autoCycle = math.max(1, math.min(7, tonumber(c))) end
-            if b then autoBase = b end
+            if dd then AUTOR.dDay = math.max(1, math.min(31, tonumber(dd))) end
+            if dn then AUTOR.dName = dn end
+            if dt then AUTOR.dText = dt end
+            if iv then AUTOR.interval = math.max(1, tonumber(iv)) end
+            if tn then AUTOR.tName = tn end
+            if tx then AUTOR.tText = tx end
+            if c then AUTOR.cycle = math.max(1, math.min(7, tonumber(c))) end
+            if b then AUTOR.base = b end
             local idx, nm, tx = line:match('^(%d+)\t([^\t]*)\t(.*)$')
-            if idx then autoRules[tonumber(idx)] = { name = nm, text = tx } end
+            if idx then AUTOR.rules[tonumber(idx)] = { name = nm, text = tx } end
         end
     end
     if not autoModes then
-        autoModes = { autoMode or 'cycle' }
+        autoModes = { AUTOR.mode or 'cycle' }
     end
-    if not autoRules[1] then
-        autoRules = { { name = '订货', text = '订货：确认下单数量' }, { name = '到货', text = '到货：核对到货清单' } }
+    if not AUTOR.rules[1] then
+        AUTOR.rules = { { name = '订货', text = '订货：确认下单数量' }, { name = '到货', text = '到货：核对到货清单' } }
     end
 end
 
 function reloadAuto()
-    autoRules = nil
+    AUTOR.rules = nil
     loadAuto()
     autoGen()
 end
@@ -3450,7 +3447,7 @@ function autoWrite(spec)
     h:write(out)
     h:close()
 
-    autoRules = nil
+    AUTOR.rules = nil
     loadAuto()
     autoGen()
     layout()
@@ -3467,25 +3464,25 @@ function autoGen()
     local added = 0
     for _, d in ipairs(dates) do
         if not autoskips[d] then
-            local dc0 = dateDiff(autoBase, d)
+            local dc0 = dateDiff(AUTOR.base, d)
             local day = tonumber(d:sub(9, 10)) or 1
             local cands = {}
 
             for _, m in ipairs(autoModes) do
                 local name, text
                 if m == 'interval' then
-                    if ((dc0 % autoInterval) + autoInterval) % autoInterval == 0 then
-                        name, text = autoTName, autoTText
+                    if ((dc0 % AUTOR.interval) + AUTOR.interval) % AUTOR.interval == 0 then
+                        name, text = AUTOR.tName, AUTOR.tText
                     end
                 elseif m == 'date' then
-                    if day == autoDDay then name, text = autoDName, autoDText end
+                    if day == AUTOR.dDay then name, text = AUTOR.dName, AUTOR.dText end
                 elseif m == 'monthly' then
-                    local ridx = ((day - 1) % autoCycle) + 1
-                    local rule = autoRules[ridx] or autoRules[1]
+                    local ridx = ((day - 1) % AUTOR.cycle) + 1
+                    local rule = AUTOR.rules[ridx] or AUTOR.rules[1]
                     name, text = rule.name, rule.text
                 else
-                    local ridx = ((dc0 % autoCycle) + autoCycle) % autoCycle + 1
-                    local rule = autoRules[ridx] or autoRules[1]
+                    local ridx = ((dc0 % AUTOR.cycle) + AUTOR.cycle) % AUTOR.cycle + 1
+                    local rule = AUTOR.rules[ridx] or AUTOR.rules[1]
                     name, text = rule.name, rule.text
                 end
                 if name and name ~= '' and not autoskips[d .. '|' .. name] then
@@ -3590,23 +3587,23 @@ function rulesForDate(d)
     loadAuto()
     local out = {}
     if not autoModes then return out end
-    local dc0 = dateDiff(autoBase, d)
+    local dc0 = dateDiff(AUTOR.base, d)
     local day = tonumber(d:sub(9, 10)) or 1
     for _, m in ipairs(autoModes) do
         local name, text
         if m == 'interval' then
-            if ((dc0 % autoInterval) + autoInterval) % autoInterval == 0 then
-                name, text = autoTName, autoTText
+            if ((dc0 % AUTOR.interval) + AUTOR.interval) % AUTOR.interval == 0 then
+                name, text = AUTOR.tName, AUTOR.tText
             end
         elseif m == 'date' then
-            if day == autoDDay then name, text = autoDName, autoDText end
+            if day == AUTOR.dDay then name, text = AUTOR.dName, AUTOR.dText end
         elseif m == 'monthly' then
-            local ridx = ((day - 1) % autoCycle) + 1
-            local rule = autoRules[ridx] or autoRules[1]
+            local ridx = ((day - 1) % AUTOR.cycle) + 1
+            local rule = AUTOR.rules[ridx] or AUTOR.rules[1]
             name, text = rule.name, rule.text
         else
-            local ridx = ((dc0 % autoCycle) + autoCycle) % autoCycle + 1
-            local rule = autoRules[ridx] or autoRules[1]
+            local ridx = ((dc0 % AUTOR.cycle) + AUTOR.cycle) % AUTOR.cycle + 1
+            local rule = AUTOR.rules[ridx] or AUTOR.rules[1]
             name, text = rule.name, rule.text
         end
         if name and name ~= '' then
