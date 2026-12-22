@@ -1873,6 +1873,8 @@ layout = function()
     setOpt('TitleGlow', 'W', tgw); setOpt('TitleGlow', 'H', tgh)
     setOpt('TitleGlow', 'X', rnd(w / 2 - tgw / 2 - 15 * scale)); setOpt('TitleGlow', 'Y', rnd(5 * scale))
     setOpt('FavBtn', 'X', rnd(w / 2 + 71 * scale)); setOpt('FavBtn', 'Y', rnd(24 * scale) + rnd(5 * scale)); setOpt('FavBtn', 'FontSize', rnd(21 * scale))
+    -- 星标本色：主题强调色（香槟金）。收藏库打开时 favDimTop 会把这里覆盖成半透明，所以不要覆盖打开状态。
+    if not (FAVUI and FAVUI.dimTop) then setOpt('FavBtn', 'FontColor', C.accent .. ',255') end
     setOpt('FavPulseMask', 'X', rnd(w / 2 + 71 * scale) - 48)
     setOpt('FavPulseMask', 'Y', rnd(24 * scale) + rnd(5 * scale) - 48)
     setOpt('FavLed', 'X', rnd(w / 2 + 71 * scale) - 48)
