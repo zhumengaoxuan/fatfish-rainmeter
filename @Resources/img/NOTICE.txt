@@ -1,3 +1,7 @@
+许可范围（混合许可）：本目录下的 PNG 采用 MIT License，不适用 FatFishNote 根目录 PolyForm Noncommercial 的限制；
+任何人（包括商业使用者）均可按 MIT 使用、修改、再分发与商用本目录 PNG，但须保留本文件中的版权声明与许可全文。
+项目其他原创代码与素材的许可见根目录 LICENSE 与 README「许可」。
+
 img/ 素材来源说明
 
 本目录下的 PNG 由 dsh-pet 的动画帧截取、抠底、缩放后得到。

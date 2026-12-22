@@ -2,7 +2,7 @@
 """Build a clean, public FatFishNote .rmskin package.
 
 The package is built from an allow-list of runtime files only:
-  FatFishNote.ini, README.md, @Resources/, imgpicker/, settings/
+  FatFishNote.ini, LICENSE, README.md, @Resources/, imgpicker/, settings/
 
 Never included: docs/, tools/, .git/, backups, logs, local city data, real
 notes/favorites, Skland local config, anime cache, ui state.
@@ -30,7 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT_ROOT = ROOT
 TRAILER_MAGIC = b"\x00RMSKIN\x00"
-ALLOWED_TOP = ["FatFishNote.ini", "README.md", "@Resources", "imgpicker", "settings"]
+ALLOWED_TOP = ["FatFishNote.ini", "LICENSE", "README.md", "@Resources", "imgpicker", "settings"]
 
 PRIVATE_REL = {
     "@Resources/city.txt",

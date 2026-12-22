@@ -263,6 +263,16 @@ FatFishNote 是一块常驻桌面的便签板。每一天是一列，便签是�
 
 ---
 
+## 许可
+
+本项目采用**混合许可**：
+
+- **原创代码与自创素材**（主皮肤、Lua 脚本、`fx-*.inc`、`settings/`、`imgpicker/` 与构建脚本等）：**PolyForm Noncommercial License 1.0.0**。允许个人学习、研究、爱好项目及非营利组织等非商业用途；商业使用需另行取得作者许可。完整条款见根目录 [`LICENSE`](LICENSE)。它是源码可用（source-available）许可，不是 OSI 认可的开源许可证。
+- **第三方贴图**：`@Resources/img/` 下的 PNG 来自 dsh-pet v0.3.7（© 2026 PC2005-cloud），采用 **MIT License**，不适用上述非商业限制；可按 MIT 使用、修改、再分发与商用，但必须保留版权与许可声明，详见 `@Resources/img/NOTICE.txt`。
+- Rainmeter 本体、系统字体等第三方组件依其各自许可；本仓库不包含 Rainmeter 本体。
+
+---
+
 ## 仓库说明
 
 本仓库保存 FatFishNote 的源码与版本记录。主皮肤入口是 FatFishNote.ini，数据与图片在 @Resources 目录，设置界面在 settings 目录。
