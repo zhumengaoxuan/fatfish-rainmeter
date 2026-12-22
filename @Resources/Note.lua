@@ -1865,6 +1865,8 @@ layout = function()
     setOpt('FavBtn', 'X', rnd(w / 2 + 71 * scale)); setOpt('FavBtn', 'Y', rnd(24 * scale) + rnd(5 * scale)); setOpt('FavBtn', 'FontSize', rnd(21 * scale))
     setOpt('FavPulseMask', 'X', rnd(w / 2 + 71 * scale) - 48)
     setOpt('FavPulseMask', 'Y', rnd(24 * scale) + rnd(5 * scale) - 48)
+    setOpt('FavLed', 'X', rnd(w / 2 + 71 * scale) - 48)
+    setOpt('FavLed', 'Y', rnd(24 * scale) + rnd(5 * scale) - 48)
     show('FavPulseMask')
     hide('HelpBtn'); hide('HelpGlyph')
 
@@ -4646,7 +4648,22 @@ function dropMouseR(x, y)
     if FAVUI and FAVUI.favCopy then dropFavCopy(x, y); return end
 end
 
+local FAV_FX_MODE = 'led' -- 'led' = 7x7 rounded cell pulse; 'rings' = legacy FavPulse rings
+
+function favLedPulse()
+    SKIN:Bang('!SetVariable', 'FLedStep', '0')
+    SKIN:Bang('!CommandMeasure', 'FLedTimer', 'Stop 1')
+    SKIN:Bang('!UpdateMeasureGroup', 'FLedCalc')
+    SKIN:Bang('!UpdateMeter', 'FavLed')
+    SKIN:Bang('!Redraw')
+    SKIN:Bang('!CommandMeasure', 'FLedTimer', 'Execute 1')
+end
+
 function favPulse()
+    if FAV_FX_MODE == 'led' then
+        favLedPulse()
+        return
+    end
     FAVP.t = 0
     for i = 1, 2 do SKIN:Bang('!ShowMeter', 'FavPulse' .. i) end
 end
