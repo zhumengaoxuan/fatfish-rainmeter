@@ -4162,9 +4162,8 @@ end
 function favIsOpen() return favOpen end
 
 -- ===== 收藏拖出：拖到列 = 恢复，拖到新建框 = 直接删除 =====
-local 
 -- 靠近窗口右边缘时，把落点推到「下一列」，不用精确越过列边界
-function favEdgeX(x)
+local function favEdgeX(x)
     local w = tonumber(SKIN:GetVariable('SW')) or 560
     if x and x > w - rnd(40 * scale) then
         local margin, cardW, gapX = metrics()
@@ -4178,9 +4177,8 @@ function favZoneHit(x, y)
     return z and x >= z.x and x <= z.x + z.w and y >= z.y and y <= z.y + z.h
 end
 
-local 
 -- 新建区恢复成默认样式（颜色 + 文字），关闭面板和结束拖拽都要调
-function newZoneReset()
+local function newZoneReset()
     if not lastZone then return end
     -- 面板开着时保持压暗，别把颜色顶回高亮
     local dim = FAVUI and FAVUI.dimTop
@@ -4986,40 +4984,30 @@ end
 -- ===== Background easter egg: fixed anchor grid + 3-slot concurrent LED fireworks =====
 -- New clicks only take a free slot (Step >= Frames). An active slot is never restarted
 -- or recycled; if all 3 slots are busy, this click is ignored for fireworks.
-local BGLED_ANCHORS = {}
+local BGLED_GRID = { w = -1, h = -1, cols = 0, rows = 0, step = 10, half = 5 }
 
 function bgLedLayout(w, h)
-    BGLED_ANCHORS = {}
-    local step = 10
-    local half = step / 2
-    local j = 0
-    local y = half
-    while y <= h do
-        local i = 0
-        local x = half
-        while x <= w do
-            BGLED_ANCHORS[#BGLED_ANCHORS + 1] = { x = x, y = y, ci = ((i + 2 * j) % 4) + 1 }
-            i = i + 1
-            x = x + step
-        end
-        j = j + 1
-        y = y + step
-    end
+    w, h = tonumber(w) or 0, tonumber(h) or 0
+    if w == BGLED_GRID.w and h == BGLED_GRID.h then return end
+    BGLED_GRID.w, BGLED_GRID.h = w, h
+    BGLED_GRID.cols = math.max(0, math.floor((w - BGLED_GRID.half) / BGLED_GRID.step) + 1)
+    BGLED_GRID.rows = math.max(0, math.floor((h - BGLED_GRID.half) / BGLED_GRID.step) + 1)
 end
 
 function bgLedClick(mx, my)
     mx, my = tonumber(mx), tonumber(my)
-    if not mx or not my or #BGLED_ANCHORS == 0 then return end
+    if not mx or not my or BGLED_GRID.cols == 0 or BGLED_GRID.rows == 0 then return end
     if boardLocked() then return end
     if dragIdx and dragIdx >= 1 then return end
     if pending then return end
-    local best, bd = nil, nil
-    for _, a in ipairs(BGLED_ANCHORS) do
-        local dx, dy = a.x - mx, a.y - my
-        local d = dx * dx + dy * dy
-        if not bd or d < bd then best, bd = a, d end
-    end
-    if not best then return end
+    -- Fixed 10px lattice (anchors at 5, 15, ...): snap each axis independently in O(1).
+    local step, half = BGLED_GRID.step, BGLED_GRID.half
+    local i = math.floor((mx - half) / step + 0.5)
+    local j = math.floor((my - half) / step + 0.5)
+    if i < 0 then i = 0 elseif i >= BGLED_GRID.cols then i = BGLED_GRID.cols - 1 end
+    if j < 0 then j = 0 elseif j >= BGLED_GRID.rows then j = BGLED_GRID.rows - 1 end
+    local ax, ay = half + i * step, half + j * step
+    local ci = ((i + 2 * j) % 4) + 1
     local frames = tonumber(SKIN:GetVariable('BgLedFrames')) or 42
     local slot = 0
     for s = 1, 3 do
@@ -5027,7 +5015,7 @@ function bgLedClick(mx, my)
         if st >= frames then slot = s; break end
     end
     if slot == 0 then return end
-    local color = SKIN:GetVariable('Card' .. best.ci .. 'Accent') or SKIN:GetVariable('Accent') or '245,201,123'
+    local color = SKIN:GetVariable('Card' .. ci .. 'Accent') or SKIN:GetVariable('Accent') or '245,201,123'
     local core = color
     local rs, gs, bs = color:match('(%d+),(%d+),(%d+)')
     if rs then
@@ -5040,8 +5028,8 @@ function bgLedClick(mx, my)
     local p = 'BgLed' .. slot
     SKIN:Bang('!SetVariable', p .. 'Color', color)
     SKIN:Bang('!SetVariable', p .. 'CoreColor', core)
-    SKIN:Bang('!SetVariable', p .. 'X', tostring(math.floor(best.x - 35 + 0.5)))
-    SKIN:Bang('!SetVariable', p .. 'Y', tostring(math.floor(best.y - 35 + 0.5)))
+    SKIN:Bang('!SetVariable', p .. 'X', tostring(ax - 35))
+    SKIN:Bang('!SetVariable', p .. 'Y', tostring(ay - 35))
     SKIN:Bang('!SetVariable', p .. 'Step', '0')
     SKIN:Bang('!CommandMeasure', p .. 'Timer', 'Stop 1')
     SKIN:Bang('!UpdateMeasureGroup', 'BgLedCalc')
