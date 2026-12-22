@@ -1,7 +1,7 @@
 # FatFishNote · AI 接口说明
 
 > 面向程序 / AI 的对接契约，不是给普通用户看的。
-> 版本：v1.12 ｜ 适用皮肤：FatFishNote
+> 版本：v1.13 ｜ 适用皮肤：FatFishNote
 > 许可提示：FatFishNote 原创代码与素材采用 PolyForm Noncommercial 1.0.0（非商业使用；商用需另行授权）；`@Resources/img` 的第三方贴图沿用 MIT。详见根目录 `LICENSE` 与 README「许可」。
 
 ---
