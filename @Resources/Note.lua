@@ -966,6 +966,7 @@ end
 
 local function hideCard(i)
     local m = i - 1
+    if cardNote[m] == nil then return end
     setOpt('CardClip' .. m, 'Shape', 'Rectangle -100,-100,1,1,0 | Fill Color 255,255,255,255 | StrokeWidth 0')
     local wasShown = cardNote[m] ~= nil
     for _, p in ipairs({ 'Card', 'Head', 'Name', 'Del', 'Text', 'Img', 'CardGlowMask', 'CardGlow', 'CardBarHit', 'CardImgClip', 'DelBox', 'CardBar', 'CardBarClip' }) do hide(p .. m) end
