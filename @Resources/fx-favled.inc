@@ -32,6 +32,7 @@ DynamicVariables=1
 
 [FavLed]
 Meter=Shape
+Group=ScaleCore
 Hidden=1
 X=-500
 Y=-500

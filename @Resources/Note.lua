@@ -2130,8 +2130,11 @@ layout = function()
     local gk = cols .. 'x' .. rows
     if gk ~= lastGrid then lastGrid = gk; writeAll() end
     if DRAG.scaling then
-        -- 缩放拖动中只更新全部米特，不重跑测量；窗口尺寸仍会按更新后的米特重算。
-        SKIN:Bang('!UpdateMeter', '*')
+        -- 缩放拖动中只更新核心层和当前显示卡槽的米特组，跳过未显示槽位的模板米特。
+        SKIN:Bang('!UpdateMeterGroup', 'ScaleCore')
+        for m = 0, MAXN - 1 do
+            if cardNote[m] then SKIN:Bang('!UpdateMeterGroup', 'CardSlot' .. m) end
+        end
     else
         SKIN:Bang('!Update')
     end

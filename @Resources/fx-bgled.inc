@@ -33,6 +33,7 @@ DynamicVariables=1
 
 [BgLed1]
 Meter=Shape
+Group=ScaleCore
 Hidden=1
 Container=PanelMask
 X=#BgLed1X#
@@ -255,6 +256,7 @@ DynamicVariables=1
 
 [BgLed2]
 Meter=Shape
+Group=ScaleCore
 Hidden=1
 Container=PanelMask
 X=#BgLed2X#
@@ -477,6 +479,7 @@ DynamicVariables=1
 
 [BgLed3]
 Meter=Shape
+Group=ScaleCore
 Hidden=1
 Container=PanelMask
 X=#BgLed3X#
