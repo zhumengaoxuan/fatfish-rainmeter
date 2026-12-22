@@ -832,6 +832,24 @@ local function fixedSlotAt(y)
     return arrR
 end
 
+-- 常驻区与日期列一致的插入位：目标卡上半 -> 插在它前面；下半 -> 插在它后面。
+-- 返回的是「删除源卡片之前」的 pinned 序号（1..n+1），落点时再按源位置修正。
+local function fixedInsertAt(y)
+    local _, _, _, header, gapY = metrics()
+    local n = fixedCount()
+    local maxScreen = math.min(rows or 1, math.max(n, 1)) + 1
+    local screenR = math.floor(((tonumber(y) or 0) - header) / pitch) + 1
+    if screenR < 1 then screenR = 1 end
+    if screenR > maxScreen then screenR = maxScreen end
+    local r = screenR + (FIXUI and FIXUI.scroll or 0)
+    if r < 1 then r = 1 end
+    if r > n then return n + 1 end
+    local top = header + (screenR - 1) * pitch
+    local mid = top + (pitch - gapY) / 2
+    if (tonumber(y) or 0) >= mid then return r + 1 end
+    return r
+end
+
 local function pinnedInsertIndex(k)
     local seen = 0
     for i = 1, #notes do
@@ -2513,6 +2531,37 @@ function showInsertHint(c, ir, cardW, n, fallbackCol)
     show('DropHint')
 end
 
+-- 常驻区插入线：k 为当前 pinned 列表中的插入位（删除源卡片之前）。
+function showInsertHintFixed(k, cardW, n, fallbackCol)
+    local col = noteAccentColor(n, fallbackCol)
+    local margin, cw, gapX, header, gapY = metrics()
+    local screenR = (tonumber(k) or 1) - (FIXUI and FIXUI.scroll or 0)
+    if screenR < 1 then screenR = 1 end
+    if screenR > (rows or 1) + 1 then screenR = (rows or 1) + 1 end
+    local top = header + (screenR - 1) * pitch
+    local y = top - gapY / 2 - 1.5
+    setOpt('DropHint', 'Shape', 'Rectangle 0,0,' .. cardW .. ',3,1.5 | Fill Color ' .. col .. ',240 | StrokeWidth 0')
+    setOpt('DropHint', 'Shape2', 'Rectangle -4,-2,' .. (cardW + 8) .. ',7,3.5 | Fill Color ' .. col .. ',55 | StrokeWidth 0')
+    setOpt('DropHint', 'X', rnd(margin)); setOpt('DropHint', 'Y', rnd(y))
+    SKIN:Bang('!UpdateMeter', 'DropHint')
+    show('DropHint')
+end
+
+-- 常驻区原位虚线框：k 为 pinned 序号。
+function showOwnFixedHint(k, cardW, n)
+    local col = noteAccentColor(n, C.accent)
+    local margin, cw, gapX, header = metrics()
+    local screenR = (tonumber(k) or 1) - (FIXUI and FIXUI.scroll or 0)
+    if screenR < 1 then screenR = 1 end
+    if screenR > (rows or 1) then screenR = rows or 1 end
+    setOpt('DropHint', 'Shape', 'Rectangle 0,0,' .. cardW .. ',' .. cardH .. ',' .. rnd(12 * scale)
+        .. ' | Fill Color ' .. col .. ',14 | StrokeWidth 2 | Stroke Color ' .. col .. ',150 | StrokeDashes 2,2')
+    setOpt('DropHint', 'Shape2', '')
+    setOpt('DropHint', 'X', rnd(margin)); setOpt('DropHint', 'Y', rnd(header + (screenR - 1) * pitch))
+    SKIN:Bang('!UpdateMeter', 'DropHint')
+    show('DropHint')
+end
+
 function moveNoteToDate(from, c, insRow, rawRow)
     local src = notes[from]
     if not src or not c then return end
@@ -3035,11 +3084,10 @@ function drag(x, y)
         if fixedHit(x, y) then
             DRAG.hintValid = true
             dragCol, dragRow = nil, nil
-            local margin, cardW, gapX, header = metrics()
-            local fr = fixedSlotAt(y)
+            local _, cardW = metrics()
+            local fr = fixedInsertAt(y)
             NEWZ.fixedSlot = fr
-            local fy = header + math.min(math.max(0, (rows or 1) - 1), math.max(0, fr - (FIXUI and FIXUI.scroll or 0) - 1)) * pitch
-            showDropHint(margin, fy, cardW, nil, (THEMES[1] and THEMES[1].accent) or C.accent)
+            showInsertHintFixed(fr, cardW, nil, (THEMES[1] and THEMES[1].accent) or C.accent)
             SKIN:Bang('!Redraw')
             return
         end
@@ -3081,16 +3129,23 @@ function drag(x, y)
     end
     ghostFollowXY(x, y)
     if fixedHit(x, y) then
-        NEWZ.hintFixed = true
-        DRAG.hintValid = true
+        local ir = fixedInsertAt(y)
+        local kind, sr = sourceSlotOf(dragIdx)
+        local _, cardW = metrics()
         dragCol = nil
         dragTo = nil
         dragRawRow = nil
-        local margin, cardW, gapX, header = metrics()
-        local fr = fixedSlotAt(y)
-        NEWZ.hintFixedSlot = fr
-        local fy = header + math.min(math.max(0, (rows or 1) - 1), math.max(0, fr - (FIXUI and FIXUI.scroll or 0) - 1)) * pitch
-        showDropHint(margin, fy, cardW, notes[dragIdx], C.accent)
+        if kind == 'fixed' and sr and (ir == sr or ir == sr + 1) then
+            NEWZ.hintFixed = false
+            DRAG.hintValid = false
+            NEWZ.hintFixedSlot = nil
+            showOwnFixedHint(sr, cardW, notes[dragIdx])
+        else
+            NEWZ.hintFixed = true
+            DRAG.hintValid = true
+            NEWZ.hintFixedSlot = ir
+            showInsertHintFixed(ir, cardW, notes[dragIdx], C.accent)
+        end
         SKIN:Bang('!Redraw')
         return
     end
@@ -3252,11 +3307,14 @@ function drop(mx, my)
     end
 
     -- 拖进常驻区：提前拦下，避免落进下面的色板/时间列逻辑
-    if mx and my and dragIdx and dragIdx >= 1 and fixedHit(mx, my) then
+    if mx and my and dragIdx and dragIdx >= 1 and NEWZ.hintFixed and fixedHit(mx, my) then
+        local srcKind, srcRank = sourceSlotOf(dragIdx)
+        local target = NEWZ.hintFixedSlot or 1
         local moved = table.remove(notes, dragIdx)
         count = #notes
         if moved then
-            insertPinnedAt(NEWZ.hintFixedSlot or 1, moved)
+            if srcKind == 'fixed' and srcRank and srcRank < target then target = target - 1 end
+            insertPinnedAt(target, moved)
         end
         sel = nil
         dragIdx = -1; pending = false; dragCol = nil; dragTo = nil
@@ -3329,9 +3387,14 @@ function drop(mx, my)
     for i = 1, count do snap[i] = { note = notes[i], date = notes[i].date } end
     hide('DropHint')
     if wasDragging and hadFixed then
+        local srcKind, srcRank = sourceSlotOf(from)
+        local target = NEWZ.hintFixedSlot or 1
         local moved = table.remove(notes, from)
         count = #notes
-        if moved then insertPinnedAt(NEWZ.hintFixedSlot or 1, moved) end
+        if moved then
+            if srcKind == 'fixed' and srcRank and srcRank < target then target = target - 1 end
+            insertPinnedAt(target, moved)
+        end
         sel = nil
         NEWZ.hintFixed = false
         writeAll()
@@ -4560,12 +4623,11 @@ function dragFav(x, y)
     favZonePaint(true)
     setOpt('GhostCard', 'Shape', 'Rectangle 0,0,' .. gw .. ',' .. gh .. ',' .. rnd(6 * scale) .. ' | Fill Color 40,36,70,210 | StrokeWidth 1 | Stroke Color ' .. C.accent .. ',170')
     if fixedHit(x, y) then
-        -- 指向常驻区：预览框落在常驻区的下一个空位，而不是时间列
-        local margin, cardW, gapX, header = metrics()
-        local fr = fixedSlotAt(y)
+        -- 指向常驻区：与日期列相同的插入线与半格规则
+        local _, cardW = metrics()
+        local fr = fixedInsertAt(y)
         FAVUI.dropPinSlot = fr
-        local fy = header + math.min(math.max(0, (rows or 1) - 1), math.max(0, fr - (FIXUI and FIXUI.scroll or 0) - 1)) * pitch
-        showDropHint(margin, fy, cardW, { theme = FAVUI.dragTheme }, C.accent)
+        showInsertHintFixed(fr, cardW, { theme = FAVUI.dragTheme }, C.accent)
         setOpt('GhostCard', 'X', gx); setOpt('GhostCard', 'Y', gy)
         setOpt('GhostName', 'X', gx + rnd(14 * scale)); setOpt('GhostName', 'Y', gy + rnd(8 * scale))
         setOpt('GhostText', 'X', gx + rnd(14 * scale)); setOpt('GhostText', 'Y', gy + rnd(40 * scale))
@@ -4747,13 +4809,11 @@ function dragCopy(x, y)
     end
     ghostFollowXY(x, y, COPY.grabDX, COPY.grabDY)
     if fixedHit(x, y) then
-        local margin, cardW, gapX, header = metrics()
-        local fr = fixedSlotAt(y)
+        local _, cardW = metrics()
+        local fr = fixedInsertAt(y)
         COPY.fixedSlot = fr
         COPY.col, COPY.row = nil, nil
-        local fy = header + math.min(math.max(0, (rows or 1) - 1), math.max(0, fr - (FIXUI and FIXUI.scroll or 0) - 1)) * pitch
-        showDropHint(margin, fy, cardW, n, C.accent)
-        SKIN:Bang('!UpdateMeter', 'DropHint')
+        showInsertHintFixed(fr, cardW, n, C.accent)
         SKIN:Bang('!Redraw')
         return
     end
@@ -4808,7 +4868,7 @@ function dropCopy(x, y)
     if not src then layout(); return end
     -- into fixed area: copy directly pins; dropping on its own slot also duplicates now
     if fixedHit(x, y) then
-        local slot = fr or fixedSlotAt(y)
+        local slot = fr or fixedInsertAt(y)
         insertPinnedAt(slot, { date = src.date, name = src.name, text = src.text, src = 'user', theme = src.theme, img = src.img })
         writeAll(); layout(); autoGen(); layout()
         SKIN:Bang('!UpdateMeter', '*')
