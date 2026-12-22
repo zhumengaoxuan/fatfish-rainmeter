@@ -2133,8 +2133,10 @@ layout = function()
                 k = k + 1
                 local rr = k - FIXUI.scroll
                 if rr >= 1 and rr <= rows then
-                    updateCard(i, 1, rr, true)
-                    keep[i - 1] = true
+                    if not (i == dragIdx and not pending) then
+                        updateCard(i, 1, rr, true)
+                        keep[i - 1] = true
+                    end
                 end
             end
         end
