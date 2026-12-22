@@ -2072,11 +2072,18 @@ layout = function()
         end
     end
 
-    -- 卡片
-    for i = 1, MAXN do hideCard(i) end
+    -- 卡片：差量更新。仍可见的卡片直接 updateCard，只有本次不再显示的槽位才 hideCard，
+    -- 避免每轮布局对同一张卡先 hide、park 到 -500、再 show 回来的无谓折腾。
+    local prevShown, keep = {}, {}
+    for i = 1, MAXN do
+        if cardNote[i - 1] ~= nil then prevShown[i - 1] = true end
+    end
     for cc = 1, cols do
         for rr, idx in ipairs(colLists[cc] or {}) do
-            if idx == dragIdx and not pending then hideCard(idx) else updateCard(idx, cc, rr) end
+            if not (idx == dragIdx and not pending) then
+                updateCard(idx, cc, rr)
+                keep[idx - 1] = true
+            end
         end
     end
     -- 固定区：按文件顺序、每行一张
@@ -2089,10 +2096,16 @@ layout = function()
             if notes[i].pin then
                 k = k + 1
                 local rr = k - FIXUI.scroll
-                if rr >= 1 and rr <= rows then updateCard(i, 1, rr, true) else hideCard(i) end
+                if rr >= 1 and rr <= rows then
+                    updateCard(i, 1, rr, true)
+                    keep[i - 1] = true
+                end
             end
         end
         fixedPaint()
+    end
+    for m in pairs(prevShown) do
+        if not keep[m] then hideCard(m + 1) end
     end
     if count == 0 then
         setOpt('EmptyHint', 'X', w / 2); setOpt('EmptyHint', 'Y', header + cardH / 2)
