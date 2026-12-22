@@ -8,6 +8,8 @@ Measure=Calc
 Formula=Clamp(#BgLed1Step#/#BgLedFrames#,0,1)
 Group=BgLedCalc
 DynamicVariables=1
+IfCondition=(#BgLed1Step# >= #BgLedFrames#)
+IfTrueAction=[!HideMeter BgLed1]
 
 [BgLed1Radius]
 Measure=Calc
@@ -31,6 +33,7 @@ DynamicVariables=1
 
 [BgLed1]
 Meter=Shape
+Hidden=1
 Container=PanelMask
 X=#BgLed1X#
 Y=#BgLed1Y#
@@ -227,6 +230,8 @@ Measure=Calc
 Formula=Clamp(#BgLed2Step#/#BgLedFrames#,0,1)
 Group=BgLedCalc
 DynamicVariables=1
+IfCondition=(#BgLed2Step# >= #BgLedFrames#)
+IfTrueAction=[!HideMeter BgLed2]
 
 [BgLed2Radius]
 Measure=Calc
@@ -250,6 +255,7 @@ DynamicVariables=1
 
 [BgLed2]
 Meter=Shape
+Hidden=1
 Container=PanelMask
 X=#BgLed2X#
 Y=#BgLed2Y#
@@ -446,6 +452,8 @@ Measure=Calc
 Formula=Clamp(#BgLed3Step#/#BgLedFrames#,0,1)
 Group=BgLedCalc
 DynamicVariables=1
+IfCondition=(#BgLed3Step# >= #BgLedFrames#)
+IfTrueAction=[!HideMeter BgLed3]
 
 [BgLed3Radius]
 Measure=Calc
@@ -469,6 +477,7 @@ DynamicVariables=1
 
 [BgLed3]
 Meter=Shape
+Hidden=1
 Container=PanelMask
 X=#BgLed3X#
 Y=#BgLed3Y#

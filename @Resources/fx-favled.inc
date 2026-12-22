@@ -7,6 +7,8 @@ Measure=Calc
 Formula=Clamp(#FLedStep#/#FLedFrames#,0,1)
 Group=FLedCalc
 DynamicVariables=1
+IfCondition=(#FLedStep# >= #FLedFrames#)
+IfTrueAction=[!HideMeter FavLed]
 
 [FLedRadius]
 Measure=Calc
@@ -30,6 +32,7 @@ DynamicVariables=1
 
 [FavLed]
 Meter=Shape
+Hidden=1
 X=-500
 Y=-500
 AntiAlias=1
