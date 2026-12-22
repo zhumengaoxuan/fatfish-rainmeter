@@ -3863,6 +3863,7 @@ end
 
 -- ★ 的呼吸效果：FontColor 里的节变量在 String 上不刷新，改由 Lua 每 tick 设置
 function favPulseTick()
+    if FAVP.t < 0 then return end
     if FAVUI and FAVUI.dimTop then return end
     -- 星标保持完全不透明：alpha < 255 会让下层的涟漪线透上来
     local a = 255
