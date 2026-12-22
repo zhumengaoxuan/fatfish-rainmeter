@@ -1816,6 +1816,7 @@ layout = function()
     local h = header + rows * cardH + (rows - 1) * gapY + bottom
     SKIN:Bang('!SetVariable', 'SH', h)
     SKIN:Bang('!SetVariable', 'SW', w)
+    if bgLedLayout then bgLedLayout(w, h) end
     SKIN:Bang('!SetVariable', 'ROWS', rows)
     SKIN:Bang('!SetVariable', 'COLS', cols)
     applyTheme()
@@ -4979,4 +4980,86 @@ function Update()
     if zoneAnimOffset < 0 then zoneAnimOffset = zoneAnimOffset + per end
     if zoneAnimOffset >= per then zoneAnimOffset = zoneAnimOffset % per end
     zoneAnimRender()
+end
+
+
+-- ===== Background easter egg: fixed anchor grid + 3-slot concurrent LED fireworks =====
+local BGLED_ANCHORS = {}
+local BGLED_SLOTS = { {}, {}, {} }
+
+function bgLedLayout(w, h)
+    BGLED_ANCHORS = {}
+    local step = 64
+    local half = step / 2
+    local j = 0
+    local y = half
+    while y <= h do
+        local i = 0
+        local x = half
+        while x <= w do
+            BGLED_ANCHORS[#BGLED_ANCHORS + 1] = { x = x, y = y, ci = ((i + 2 * j) % 4) + 1 }
+            i = i + 1
+            x = x + step
+        end
+        j = j + 1
+        y = y + step
+    end
+end
+
+function bgLedClick(mx, my)
+    mx, my = tonumber(mx), tonumber(my)
+    if not mx or not my or #BGLED_ANCHORS == 0 then return end
+    if boardLocked() then return end
+    if dragIdx and dragIdx >= 1 then return end
+    if pending then return end
+    local best, bd = nil, nil
+    for _, a in ipairs(BGLED_ANCHORS) do
+        local dx, dy = a.x - mx, a.y - my
+        local d = dx * dx + dy * dy
+        if not bd or d < bd then best, bd = a, d end
+    end
+    if not best then return end
+    local frames = tonumber(SKIN:GetVariable('BgLedFrames')) or 42
+    local slot = 0
+    for s = 1, 3 do
+        local st = tonumber(SKIN:GetVariable('BgLed' .. s .. 'Step')) or 999
+        local sl = BGLED_SLOTS[s]
+        if st < frames and sl.x == best.x and sl.y == best.y then slot = s; break end
+    end
+    if slot == 0 then
+        for s = 1, 3 do
+            local st = tonumber(SKIN:GetVariable('BgLed' .. s .. 'Step')) or 999
+            if st >= frames then slot = s; break end
+        end
+    end
+    if slot == 0 then
+        local maxStep = -1
+        for s = 1, 3 do
+            local st = tonumber(SKIN:GetVariable('BgLed' .. s .. 'Step')) or 999
+            if st > maxStep then maxStep = st; slot = s end
+        end
+    end
+    BGLED_SLOTS[slot].x = best.x
+    BGLED_SLOTS[slot].y = best.y
+    local color = SKIN:GetVariable('Card' .. best.ci .. 'Accent') or SKIN:GetVariable('Accent') or '245,201,123'
+    local core = color
+    local rs, gs, bs = color:match('(%d+),(%d+),(%d+)')
+    if rs then
+        local r, g, b = tonumber(rs), tonumber(gs), tonumber(bs)
+        core = string.format('%d,%d,%d',
+            math.floor(r + (255 - r) * 0.55 + 0.5),
+            math.floor(g + (255 - g) * 0.55 + 0.5),
+            math.floor(b + (255 - b) * 0.55 + 0.5))
+    end
+    local p = 'BgLed' .. slot
+    SKIN:Bang('!SetVariable', p .. 'Color', color)
+    SKIN:Bang('!SetVariable', p .. 'CoreColor', core)
+    SKIN:Bang('!SetVariable', p .. 'X', tostring(math.floor(best.x - 68 + 0.5)))
+    SKIN:Bang('!SetVariable', p .. 'Y', tostring(math.floor(best.y - 68 + 0.5)))
+    SKIN:Bang('!SetVariable', p .. 'Step', '0')
+    SKIN:Bang('!CommandMeasure', p .. 'Timer', 'Stop 1')
+    SKIN:Bang('!UpdateMeasureGroup', 'BgLedCalc')
+    SKIN:Bang('!UpdateMeter', p)
+    SKIN:Bang('!Redraw')
+    SKIN:Bang('!CommandMeasure', p .. 'Timer', 'Execute 1')
 end
