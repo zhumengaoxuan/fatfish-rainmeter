@@ -238,11 +238,9 @@ local pending = false
 local pressMX, pressMY = nil, nil   -- 按下时的卡片内坐标（现在收回 local）
 local downX, downY = 0, 0
 local pitch, cardH = 0, 0; rows = 1
-local scaling = false
+local DRAG = { scaling = false, newGrabDX = 0, newGrabDY = 0, hintValid = true }
 local lastGrid = ''
-local newGrabDX, newGrabDY = 0, 0
 local SCALED = { start = 1, downX = 0, downY = 0, tipKey = nil }
-local hintValid = true
 local baseDate = ''
 local colLists = {}
 local toloday = ''
@@ -913,10 +911,7 @@ local function targetCell(x, y)
     return c, r, true
 end
 
-local hintFixed = false
-local hintFixedSlot = 1
-local newFixed = false
-local newFixedSlot = 1
+local NEWZ = { hintFixed = false, hintFixedSlot = 1, fixed = false, fixedSlot = 1 }
 
 local hoverIdx = -1
 local cardNote = {}
@@ -2219,7 +2214,7 @@ function boot()
     -- 首次迁移 v1/v2 → v3 写回
     if d and not d:find('v3') then writeAll() end
     sel = count > 0 and 1 or -1
-    dragIdx = -1; editIdx = -1; scaling = false
+    dragIdx = -1; editIdx = -1; DRAG.scaling = false
     toloday = todayStr()
     booted = true
     -- 立即启用并抓取天气，避免首屏停在 --°
@@ -2565,16 +2560,16 @@ function beginNewDrag(mname, mx, my)
     if m then ax = m:GetX(true) or 0; ay = m:GetY(true) or 0 end
     downX, downY = ax + (tonumber(mx) or 0), ay + (tonumber(my) or 0)
     local _, cardW = metrics()
-    newGrabDX, newGrabDY = rnd(80 * scale), rnd(13 * scale)
+    DRAG.newGrabDX, DRAG.newGrabDY = rnd(80 * scale), rnd(13 * scale)
     pending = true
-    ghostX, ghostY = downX - newGrabDX, downY - newGrabDY
+    ghostX, ghostY = downX - DRAG.newGrabDX, downY - DRAG.newGrabDY
     dragIdx = -1
 end
 function beginDrag(i, mname, mx, my)
     if cardClicksLocked() then return end
     i = tonumber(i) or 0
     if i < 1 or i > #notes then dragIdx = -1; return end
-    hintFixed = false
+    NEWZ.hintFixed = false
     if boardLocked() then return end
     gridRows = rows
     -- 防御：上一次收藏拖出没走完就关了面板，这里先清干净
@@ -2714,7 +2709,7 @@ function scaleTipHide()
 end
 
 function beginScale(mname, mx, my)
-    scaling = true
+    DRAG.scaling = true
     SCALED.start = scale
     local m = SKIN:GetMeter(tostring(mname))
     local ax, ay = 0, 0
@@ -2749,39 +2744,39 @@ function drag(x, y)
 
 
         end
-        ghostX, ghostY = x - newGrabDX, y - newGrabDY
+        ghostX, ghostY = x - DRAG.newGrabDX, y - DRAG.newGrabDY
         setOpt('GhostCard', 'X', ghostX); setOpt('GhostCard', 'Y', ghostY)
         setOpt('GhostName', 'X', ghostX + rnd(80 * scale)); setOpt('GhostName', 'Y', ghostY + rnd(20 * scale)); setOpt('GhostName', 'StringAlign', 'CenterCenter'); setOpt('GhostName', 'FontSize', rnd(9 * scale))
         setOpt('GhostText', 'X', ghostX + rnd(14 * scale)); setOpt('GhostText', 'Y', ghostY + rnd(40 * scale))
         if fixedHit(x, y) then
-            hintValid = true
+            DRAG.hintValid = true
             dragCol, dragRow = nil, nil
             local margin, cardW, gapX, header = metrics()
             local fr = fixedSlotAt(y)
-            newFixedSlot = fr
+            NEWZ.fixedSlot = fr
             local fy = header + math.min(math.max(0, (rows or 1) - 1), math.max(0, fr - (FIXUI and FIXUI.scroll or 0) - 1)) * pitch
             showDropHint(margin, fy, cardW, nil, (THEMES[1] and THEMES[1].accent) or C.accent)
             SKIN:Bang('!Redraw')
             return
         end
-        newFixed = false
+        NEWZ.fixed = false
         local c, r, ok = targetCellSmart(x, y)
         if not boardYOk(y) then ok = false; c, r = nil, nil end
         if ok and c and r then
             local _, cardW = metrics()
             local ir = insertRowAt(c, r, y)
             showInsertHint(c, ir, cardW, nil, (THEMES[1] and THEMES[1].accent) or C.accentBlue)
-            hintValid = true
+            DRAG.hintValid = true
             dragCol = c
             dragRow = ir
         else
             hide('DropHint')
-            hintValid = false
+            DRAG.hintValid = false
         end
         SKIN:Bang('!Redraw')
         return
     end
-    if scaling then
+    if DRAG.scaling then
         local maxS = maxScaleFor(rows)
         -- 灵敏度：(dx+dy) 每 1500px = 1.0 倍。旧值 2000 在 2560x1440 上从 1.0 最多只能拖到约 2.40，
         -- 到不了新的 2.5 上限；1500 时 1.0->2.5 需 2250px，屏幕内可达（0.6->2.5 也够）。
@@ -2802,20 +2797,20 @@ function drag(x, y)
     end
     ghostFollowXY(x, y)
     if fixedHit(x, y) then
-        hintFixed = true
-        hintValid = true
+        NEWZ.hintFixed = true
+        DRAG.hintValid = true
         dragCol = nil
         dragTo = nil
         dragRawRow = nil
         local margin, cardW, gapX, header = metrics()
         local fr = fixedSlotAt(y)
-        hintFixedSlot = fr
+        NEWZ.hintFixedSlot = fr
         local fy = header + math.min(math.max(0, (rows or 1) - 1), math.max(0, fr - (FIXUI and FIXUI.scroll or 0) - 1)) * pitch
         showDropHint(margin, fy, cardW, notes[dragIdx], C.accent)
         SKIN:Bang('!Redraw')
         return
     end
-    hintFixed = false
+    NEWZ.hintFixed = false
     local c, r, ok = targetCellSmart(x, y)
     if ok and c and r then
         dragRawRow = r
@@ -2826,17 +2821,17 @@ function drag(x, y)
             -- final position equals its current slot: dashed "stays here" outline
             dragCol = nil; dragTo = nil
             showOwnHint(c, f, cardW, notes[dragIdx])
-            hintValid = false
+            DRAG.hintValid = false
         else
             local ir = insertRowAt(c, r, y)
             showInsertHint(c, f, cardW, notes[dragIdx])
             dragCol = c
             dragTo = ir
-            hintValid = true
+            DRAG.hintValid = true
         end
     else
         hide('DropHint')
-        hintValid = false
+        DRAG.hintValid = false
     end
     ghostFollowXY(x, y)
     SKIN:Bang('!Redraw')
@@ -2906,8 +2901,8 @@ end
 
 function drop(mx, my)
     count = #notes
-    local hadFixed = hintFixed
-    hintFixed = false
+    local hadFixed = NEWZ.hintFixed
+    NEWZ.hintFixed = false
     if FAVUI and FAVUI.barDrag then
         favBarEnd()
         return
@@ -2920,11 +2915,11 @@ function drop(mx, my)
     if not (dragIdx and dragIdx >= 1) then setOpt('NewZoneText', 'Text', '拖出新便签') end
     -- Press is only a drag after drag() passes the 6px threshold and clears pending.
     -- Text/Name/MeasureMouse call drop() without coords, so the old pressMX/my guard could not catch them:
-    -- tiny jitter left lastDragX/Y set and went into fixedHit() with a stale hintFixedSlot (default 1),
+    -- tiny jitter left lastDragX/Y set and went into fixedHit() with a stale NEWZ.hintFixedSlot (default 1),
     -- which swapped a lower pinned card with the first one on alternating clicks.
     if dragIdx and dragIdx >= 1 and pending then
         dragIdx = -1; pending = false; dragCol = nil; dragTo = nil; dragRow = nil; dragRawRow = nil
-        hintFixed = false; hintValid = false
+        NEWZ.hintFixed = false; DRAG.hintValid = false
         lastDragX, lastDragY = nil, nil
         hideGhost(); hide('DropHint')
         return
@@ -2936,7 +2931,7 @@ function drop(mx, my)
     -- 松手时 fixedSlotAt() 把落点算成相邻格，insertPinnedAt 就把它插到了上一张前面。
     if pressMX and pressMY and mx and my
         and math.abs(mx - pressMX) < 8 and math.abs(my - pressMY) < 8 then
-        dragIdx = -1; pending = false; hintFixed = false; hintValid = false
+        dragIdx = -1; pending = false; NEWZ.hintFixed = false; DRAG.hintValid = false
         hideGhost(); hide('DropHint')
         setOpt('NewZoneText', 'Text', '拖出新便签')
         return
@@ -2969,7 +2964,7 @@ function drop(mx, my)
         local moved = table.remove(notes, dragIdx)
         count = #notes
         if moved then
-            insertPinnedAt(hintFixedSlot or 1, moved)
+            insertPinnedAt(NEWZ.hintFixedSlot or 1, moved)
         end
         sel = nil
         dragIdx = -1; pending = false; dragCol = nil; dragTo = nil
@@ -3002,17 +2997,17 @@ function drop(mx, my)
         NEW_DRAG = false
         hide('DropHint')
         hideGhost()
-        if newFixed then
-            newFixed = false
-            hintValid = false
+        if NEWZ.fixed then
+            NEWZ.fixed = false
+            DRAG.hintValid = false
             pending = false
             dragCol, dragRow = nil, nil
-            insertPinnedAt(newFixedSlot or 1, { date = todayStr(), name = defaultName(), text = '新便签', src = 'user' })
+            insertPinnedAt(NEWZ.fixedSlot or 1, { date = todayStr(), name = defaultName(), text = '新便签', src = 'user' })
             writeAll(); layout()
             return
         end
-        local c, r, ok = dragCol, dragRow, hintValid
-        hintValid = false
+        local c, r, ok = dragCol, dragRow, DRAG.hintValid
+        DRAG.hintValid = false
         pending = false
         dragCol = nil
         dragRow = nil
@@ -3027,8 +3022,8 @@ function drop(mx, my)
         if ok then autoGen(); layout() end
         return
     end
-    if scaling then
-        scaling = false
+    if DRAG.scaling then
+        DRAG.scaling = false
         scaleTipHide()
         writeAll(); layout()
         return
@@ -3043,11 +3038,11 @@ function drop(mx, my)
     if wasDragging and hadFixed then
         local moved = table.remove(notes, from)
         count = #notes
-        if moved then insertPinnedAt(hintFixedSlot or 1, moved) end
+        if moved then insertPinnedAt(NEWZ.hintFixedSlot or 1, moved) end
         sel = nil
-        hintFixed = false
+        NEWZ.hintFixed = false
         writeAll()
-    elseif wasDragging and hintValid and dragCol and dragCol >= 1 and dragTo and dragRawRow then
+    elseif wasDragging and DRAG.hintValid and dragCol and dragCol >= 1 and dragTo and dragRawRow then
         -- unified move: drop before/after the target card by upper/lower half (no swap)
         if sourceIsTargetSlot(from, dragCol, dragRawRow, nil) then
             -- originally on its own slot: no-op
@@ -3066,7 +3061,7 @@ function drop(mx, my)
     end
     hideGhost()
     setOpt('NewZoneText', 'Text', '拖出新便签')
-    dragIdx = -1; pending = false; dragCol = nil; dragRawRow = nil; hintFixed = false
+    dragIdx = -1; pending = false; dragCol = nil; dragRawRow = nil; NEWZ.hintFixed = false
     writeAll()
     layout()
     -- 拖动已有便签到新日期后，同样为新日期补齐自动便签
