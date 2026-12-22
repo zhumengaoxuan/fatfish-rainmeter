@@ -4984,8 +4984,9 @@ end
 
 
 -- ===== Background easter egg: fixed anchor grid + 3-slot concurrent LED fireworks =====
+-- New clicks only take a free slot (Step >= Frames). An active slot is never restarted
+-- or recycled; if all 3 slots are busy, this click is ignored for fireworks.
 local BGLED_ANCHORS = {}
-local BGLED_SLOTS = { {}, {}, {} }
 
 function bgLedLayout(w, h)
     BGLED_ANCHORS = {}
@@ -5023,24 +5024,9 @@ function bgLedClick(mx, my)
     local slot = 0
     for s = 1, 3 do
         local st = tonumber(SKIN:GetVariable('BgLed' .. s .. 'Step')) or 999
-        local sl = BGLED_SLOTS[s]
-        if st < frames and sl.x == best.x and sl.y == best.y then slot = s; break end
+        if st >= frames then slot = s; break end
     end
-    if slot == 0 then
-        for s = 1, 3 do
-            local st = tonumber(SKIN:GetVariable('BgLed' .. s .. 'Step')) or 999
-            if st >= frames then slot = s; break end
-        end
-    end
-    if slot == 0 then
-        local maxStep = -1
-        for s = 1, 3 do
-            local st = tonumber(SKIN:GetVariable('BgLed' .. s .. 'Step')) or 999
-            if st > maxStep then maxStep = st; slot = s end
-        end
-    end
-    BGLED_SLOTS[slot].x = best.x
-    BGLED_SLOTS[slot].y = best.y
+    if slot == 0 then return end
     local color = SKIN:GetVariable('Card' .. best.ci .. 'Accent') or SKIN:GetVariable('Accent') or '245,201,123'
     local core = color
     local rs, gs, bs = color:match('(%d+),(%d+),(%d+)')
