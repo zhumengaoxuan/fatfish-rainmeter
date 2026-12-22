@@ -4989,7 +4989,7 @@ local BGLED_SLOTS = { {}, {}, {} }
 
 function bgLedLayout(w, h)
     BGLED_ANCHORS = {}
-    local step = 16
+    local step = 6
     local half = step / 2
     local j = 0
     local y = half
@@ -5054,8 +5054,8 @@ function bgLedClick(mx, my)
     local p = 'BgLed' .. slot
     SKIN:Bang('!SetVariable', p .. 'Color', color)
     SKIN:Bang('!SetVariable', p .. 'CoreColor', core)
-    SKIN:Bang('!SetVariable', p .. 'X', tostring(math.floor(best.x - 55 + 0.5)))
-    SKIN:Bang('!SetVariable', p .. 'Y', tostring(math.floor(best.y - 55 + 0.5)))
+    SKIN:Bang('!SetVariable', p .. 'X', tostring(math.floor(best.x - 21 + 0.5)))
+    SKIN:Bang('!SetVariable', p .. 'Y', tostring(math.floor(best.y - 21 + 0.5)))
     SKIN:Bang('!SetVariable', p .. 'Step', '0')
     SKIN:Bang('!CommandMeasure', p .. 'Timer', 'Stop 1')
     SKIN:Bang('!UpdateMeasureGroup', 'BgLedCalc')
