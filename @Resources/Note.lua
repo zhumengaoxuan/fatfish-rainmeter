@@ -24,7 +24,7 @@ local B_CARD_W, B_GAP_X, B_MARGIN, B_HEADER, B_GAP_Y, B_BOTTOM, B_CARD_H = 240, 
 local MAX_COLS = 6
 local PAGE_MAX = 4
 local SCALE_MIN, SCALE_MAX = 0.6, 2.5
--- æ—¥å†æ•°å­—ï¼šå¯è§å­—å½¢ä¸­å¿ƒç›¸å¯¹ CenterCenter é”šç‚¹çš„çºµå‘åç§»ï¼ˆpxï¼‰ï¼Œæœ¬æœº Microsoft YaHei UI æŒ‰ FontSize å®æµ‹ï¼ˆ5..20ï¼‰ã€‚
+-- ÈÕÀúÊı×Ö£º¿É¼û×ÖĞÎÖĞĞÄÏà¶Ô CenterCenter ÃªµãµÄ×İÏòÆ«ÒÆ£¨px£©£¬±¾»ú Microsoft YaHei UI °´ FontSize Êµ²â£¨5..20£©¡£
 local GLYPH_DY = { [5]=0.5, [6]=0, [7]=-0.5, [8]=-1, [9]=-0.5, [10]=0, [11]=-0.5, [12]=0, [13]=-0.5, [14]=-1, [15]=-1.5, [16]=-1, [17]=-1, [18]=-1.5, [19]=-0.5, [20]=-2.5 }
 -- Êı¾İÎÄ¼ş·ÅÔÚÆ¤·ôµÄ @Resources ÏÂ£¬¸úËæ°²×°Î»ÖÃ£¨²»ÔÙĞ´ËÀ ÏµÍ³ÁÙÊ±Ä¿Â¼£©
 local MAIN, BAK, AIIN, MAIN_ALT, BAK_ALT, AI_ALT
@@ -235,12 +235,11 @@ local dragRawRow = nil
 local grabDX, grabDY = 0, 0
 local ghostX, ghostY = 0, 0
 local pending = false
-pressMX, pressMY = nil, nil   -- °´ÏÂÊ±µÄ¿¨Æ¬ÄÚ×ø±ê£¨È«¾Ö£ºlocal ÒÑµ½ 200 ÉÏÏŞ£©
+local pressMX, pressMY = nil, nil   -- °´ÏÂÊ±µÄ¿¨Æ¬ÄÚ×ø±ê£¨ÏÖÔÚÊÕ»Ø local£©
 local downX, downY = 0, 0
 local pitch, cardH = 0, 0; rows = 1
 local scaling = false
 local lastGrid = ''
-local dragNew = false
 local newGrabDX, newGrabDY = 0, 0
 local scaleStart, scaleDownX, scaleDownY = 1, 0, 0
 local hintValid = true
@@ -2227,7 +2226,7 @@ function boot()
     SKIN:Bang('!EnableMeasure', 'MeasureWeather')
     SKIN:Bang('!CommandMeasure', 'MeasureWeather', 'Update')
     layout()
-    -- ä¸Šé™æŒ‰å®é™…è¡Œæ•°ç®—ï¼šæ—§ç‰ˆ ceil(count/cols) æŠŠ 15 æ¡ 2 åˆ—ä¼°æˆ 8 è¡Œï¼Œ2560x1440 ä¸Šåªèƒ½åˆ°çº¦ 1.2 å€
+    -- ÉÏÏŞ°´Êµ¼ÊĞĞÊıËã£º¾É°æ ceil(count/cols) °Ñ 15 Ìõ 2 ÁĞ¹À³É 8 ĞĞ£¬2560x1440 ÉÏÖ»ÄÜµ½Ô¼ 1.2 ±¶
     do
         local ms = maxScaleFor(rows)
         if scale > ms + 1e-6 then scale = ms; layout() end
@@ -2338,8 +2337,6 @@ function setTheme(n)
 end
 
 -- Êó±êĞüÍ£ÔÚ±ãÇ©Ãû¿òÉÏÊ±ÏÔÊ¾ÅäÉ«µã
-local SWCOL = { '101,220,213', '110,160,255', '160,130,255', '240,170,110' }
-local swPending = nil
 local SWOWN = -1
 
 
@@ -2667,13 +2664,11 @@ local function snapValue(v, maxS)
     return v, false
 end
 
-local HANDLE_FREE = 'Ellipse 8,8,8 | Fill Color 255,255,255,90 | StrokeWidth 1 | Stroke Color 255,255,255,170'
-local HANDLE_SNAP = 'Ellipse 8,8,8 | Fill Color ' .. C.accent .. ',230 | StrokeWidth 1 | Stroke Color ' .. C.accent .. ',255'
 
 local scaleTipKey = nil
 
--- æ‹–åŠ¨å…¨ç¨‹æ˜¾ç¤ºå½“å‰ç™¾åˆ†æ¯”ï¼šå›ºå®š 11 å·å­—ï¼ˆä¸éšå€ç‡æ”¾å¤§ï¼‰ï¼Œèƒ¶å›Šåº•æ”¾åœ¨æ‰‹æŸ„æ­£ä¸Šæ–¹ï¼›
--- è´´åˆ°çª—å£å³è¾¹æ—¶å‘å·¦æ”¶ï¼Œé¿å…æ—§ç‰ˆåœ¨å³ä¸‹è§’è¢«è£æ‰ã€‚
+-- ÍÏ¶¯È«³ÌÏÔÊ¾µ±Ç°°Ù·Ö±È£º¹Ì¶¨ 11 ºÅ×Ö£¨²»Ëæ±¶ÂÊ·Å´ó£©£¬½ºÄÒµ×·ÅÔÚÊÖ±úÕıÉÏ·½£»
+-- Ìùµ½´°¿ÚÓÒ±ßÊ±Ïò×óÊÕ£¬±ÜÃâ¾É°æÔÚÓÒÏÂ½Ç±»²Ãµô¡£
 function scaleTipShow(v, hit)
     local txt = string.format('%d%%', math.floor(v * 100 + 0.5))
     local key = txt .. (hit and 's' or 'n') .. '|' .. tostring(scale)
@@ -2728,7 +2723,7 @@ function beginScale(mname, mx, my)
     scaleDownX, scaleDownY = ax + (tonumber(mx) or 0), ay + (tonumber(my) or 0)
     dragIdx = -1
     hide('DropHint')
-    scaleTipShow(scale, false)   -- æŒ‰ä¸‹å°±æ˜¾ç¤ºå½“å‰å€ç‡ï¼Œä¸ç­‰å¸é™„
+    scaleTipShow(scale, false)   -- °´ÏÂ¾ÍÏÔÊ¾µ±Ç°±¶ÂÊ£¬²»µÈÎü¸½
 end
 
 function drag(x, y)
@@ -2789,12 +2784,12 @@ function drag(x, y)
     end
     if scaling then
         local maxS = maxScaleFor(rows)
-        -- çµæ•åº¦ï¼š(dx+dy) æ¯ 1500px = 1.0 å€ã€‚æ—§å€¼ 2000 åœ¨ 2560x1440 ä¸Šä» 1.0 æœ€å¤šåªèƒ½æ‹–åˆ°çº¦ 2.40ï¼Œ
-        -- åˆ°ä¸äº†æ–°çš„ 2.5 ä¸Šé™ï¼›1500 æ—¶ 1.0->2.5 éœ€ 2250pxï¼Œå±å¹•å†…å¯è¾¾ï¼ˆ0.6->2.5 ä¹Ÿå¤Ÿï¼‰ã€‚
+        -- ÁéÃô¶È£º(dx+dy) Ã¿ 1500px = 1.0 ±¶¡£¾ÉÖµ 2000 ÔÚ 2560x1440 ÉÏ´Ó 1.0 ×î¶àÖ»ÄÜÍÏµ½Ô¼ 2.40£¬
+        -- µ½²»ÁËĞÂµÄ 2.5 ÉÏÏŞ£»1500 Ê± 1.0->2.5 Ğè 2250px£¬ÆÁÄ»ÄÚ¿É´ï£¨0.6->2.5 Ò²¹»£©¡£
         local raw = clamp(scaleStart + ((x - scaleDownX) + (y - scaleDownY)) / 1500, SCALE_MIN, maxS)
         local ns, hit = snapValue(raw, maxS)
         if math.abs(ns - scale) > 0.004 then scale = ns; layout() end
-        scaleTipShow(ns, hit)   -- å…¨ç¨‹æ˜¾ç¤ºï¼šæœªå¸é™„æ—¶ä¹Ÿæ˜¾ç¤ºå½“å‰ç™¾åˆ†æ¯”
+        scaleTipShow(ns, hit)   -- È«³ÌÏÔÊ¾£ºÎ´Îü¸½Ê±Ò²ÏÔÊ¾µ±Ç°°Ù·Ö±È
         return
     end
     if dragIdx < 1 then return end
@@ -3804,17 +3799,26 @@ function marqueeApply()
     }
 
     local weatherTextW = nil
+    WX.mcache = WX.mcache or {}
+    local mc = WX.mcache
     for _, r in ipairs(rows) do
         local unit = r.text .. gap
-        -- ÓÃÒş²ØµÄÊµ²âÁ¿Ã×ÌØÈ¡ÕæÊµÏñËØ¿í£¬±ÜÃâ¹ÀËãÎó²î
-        setOpt('RowMeasure', 'FontSize', fs)
-        setOpt('RowMeasure', 'Text', r.text)
-        SKIN:Bang('!UpdateMeter', 'RowMeasure')
-        local textW = math.max(1, rnd(SKIN:GetMeter('RowMeasure'):GetW()))
+        -- ÓÃÒş²ØµÄÊµ²âÁ¿Ã×ÌØÈ¡ÕæÊµÏñËØ¿í£¬±ÜÃâ¹ÀËãÎó²î£»ÎÄ×Ö/×ÖºÅÎ´±äÊ±¸´ÓÃÉÏ´ÎÊµ²âÖµ
+        local m = mc[r.name]
+        local textW, unitW
+        if m and m.fs == fs and m.text == r.text and m.unit == unit then
+            textW, unitW = m.textW, m.unitW
+        else
+            setOpt('RowMeasure', 'FontSize', fs)
+            setOpt('RowMeasure', 'Text', r.text)
+            SKIN:Bang('!UpdateMeter', 'RowMeasure')
+            textW = math.max(1, rnd(SKIN:GetMeter('RowMeasure'):GetW()))
+            setOpt('RowMeasure', 'Text', unit)
+            SKIN:Bang('!UpdateMeter', 'RowMeasure')
+            unitW = math.max(1, rnd(SKIN:GetMeter('RowMeasure'):GetW()))
+            mc[r.name] = { fs = fs, text = r.text, unit = unit, textW = textW, unitW = unitW }
+        end
         if r.name == 'WeatherText' then weatherTextW = textW end
-        setOpt('RowMeasure', 'Text', unit)
-        SKIN:Bang('!UpdateMeter', 'RowMeasure')
-        local unitW = math.max(1, rnd(SKIN:GetMeter('RowMeasure'):GetW()))
         setOpt(r.name, 'Container', 'RightClip')
         setOpt(r.name, 'Y', r.y)
         setOpt(r.name, 'FontSize', fs)
@@ -3887,7 +3891,6 @@ pcall(favPaths)
 local FAV_MAX = 50
 local FAV_PER = 6
 local favorites = nil
-local favPage = 0
 local favOpen = false
 FAVUI = { ui = 'normal', hover = -1, rect = {}, scroll = 0 }
 
