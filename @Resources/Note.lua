@@ -2129,7 +2129,12 @@ layout = function()
     ring()
     local gk = cols .. 'x' .. rows
     if gk ~= lastGrid then lastGrid = gk; writeAll() end
-    SKIN:Bang('!Update')
+    if DRAG.scaling then
+        -- 缩放拖动中只更新全部米特，不重跑测量；窗口尺寸仍会按更新后的米特重算。
+        SKIN:Bang('!UpdateMeter', '*')
+    else
+        SKIN:Bang('!Update')
+    end
     SKIN:Bang('!Redraw')
 end
 
