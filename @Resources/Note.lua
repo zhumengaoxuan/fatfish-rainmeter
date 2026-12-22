@@ -303,7 +303,21 @@ local function path()
     if not p then pcall(resolvePaths); p = MAIN end
     return p
 end
-function setOpt(meter, opt, val) SKIN:Bang('!SetOption', meter, opt, tostring(val)) end
+local OPT_CACHE = {}
+function setOpt(meter, opt, val)
+    local s = tostring(val)
+    local key = tostring(meter) .. '\0' .. tostring(opt)
+    -- Dynamic values, visibility (show/hide use direct bangs) and TextEdit meters bypass the cache.
+    if opt == 'Hidden' or meter == 'EditBox' or meter == 'QuickBox'
+        or s:find('#', 1, true) or s:find('[', 1, true) then
+        OPT_CACHE[key] = nil
+        SKIN:Bang('!SetOption', meter, opt, s)
+        return
+    end
+    if OPT_CACHE[key] == s then return end
+    OPT_CACHE[key] = s
+    SKIN:Bang('!SetOption', meter, opt, s)
+end
 function show(m) SKIN:Bang('!ShowMeter', m) end
 function hide(m)
     SKIN:Bang('!HideMeter', m)
@@ -1230,9 +1244,9 @@ function autoScrollTick()
                 local rad = math.floor(6 + 26 * q)
                 local fade = (1 - q)
                 local m = 'FavPulse' .. i
-                SKIN:Bang('!SetOption', m, 'Shape',  'Ellipse 48,48,' .. math.max(3, rad-6) .. ',' .. math.max(3, rad-6) .. ' | StrokeWidth ' .. math.max(1, math.floor(10*fade)) .. ' | Stroke Color 255,140,60,' .. math.floor(150*fade) .. ' | Fill Color 0,0,0,0')
-                SKIN:Bang('!SetOption', m, 'Shape2', 'Ellipse 48,48,' .. rad .. ',' .. rad .. ' | StrokeWidth ' .. math.max(1, math.floor(5*fade)) .. ' | Stroke Color 255,196,120,' .. math.floor(255*fade) .. ' | Fill Color 0,0,0,0')
-                SKIN:Bang('!SetOption', m, 'Shape3', 'Ellipse 48,48,' .. (rad+6) .. ',' .. (rad+6) .. ' | StrokeWidth ' .. math.max(1, math.floor(10*fade)) .. ' | Stroke Color 255,140,60,' .. math.floor(150*fade) .. ' | Fill Color 0,0,0,0')
+                setOpt(m, 'Shape',  'Ellipse 48,48,' .. math.max(3, rad-6) .. ',' .. math.max(3, rad-6) .. ' | StrokeWidth ' .. math.max(1, math.floor(10*fade)) .. ' | Stroke Color 255,140,60,' .. math.floor(150*fade) .. ' | Fill Color 0,0,0,0')
+                setOpt(m, 'Shape2', 'Ellipse 48,48,' .. rad .. ',' .. rad .. ' | StrokeWidth ' .. math.max(1, math.floor(5*fade)) .. ' | Stroke Color 255,196,120,' .. math.floor(255*fade) .. ' | Fill Color 0,0,0,0')
+                setOpt(m, 'Shape3', 'Ellipse 48,48,' .. (rad+6) .. ',' .. (rad+6) .. ' | StrokeWidth ' .. math.max(1, math.floor(10*fade)) .. ' | Stroke Color 255,140,60,' .. math.floor(150*fade) .. ' | Fill Color 0,0,0,0')
             end
             SKIN:Bang('!UpdateMeterGroup', 'FavWaves')
             SKIN:Bang('!Redraw')
@@ -2160,7 +2174,7 @@ local boardHintTipsOn = false
 local BOARD_MIN_TIPS = { 'AddBtn', 'PrevHit', 'NextHit', 'FavBtn', 'HandleHit' }
 local function applyBoardHintTips()
     for _, nm in ipairs(BOARD_MIN_TIPS) do
-        SKIN:Bang('!SetOption', nm, 'ToolTipHidden', boardHintTipsOn and '0' or '1')
+        setOpt(nm, 'ToolTipHidden', boardHintTipsOn and '0' or '1')
         SKIN:Bang('!UpdateMeter', nm)
     end
 end
