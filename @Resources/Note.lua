@@ -318,8 +318,26 @@ function setOpt(meter, opt, val)
     OPT_CACHE[key] = s
     SKIN:Bang('!SetOption', meter, opt, s)
 end
-function show(m) SKIN:Bang('!ShowMeter', m) end
+local CARD_VIS = {}
+local CARD_VIS_PREFIX = { Card=true, Head=true, Name=true, Del=true, Text=true, Img=true, CardGlowMask=true, CardGlow=true, CardBarHit=true, CardImgClip=true, DelBox=true, CardBar=true, CardBarClip=true, CardClip=true }
+local function isCardVisMeter(m)
+    local pre, num = m:match('^(.-)(%d+)$')
+    return pre and num and #num <= 2 and CARD_VIS_PREFIX[pre] ~= nil
+end
+function show(m)
+    if isCardVisMeter(m) then
+        if CARD_VIS[m] == true then return end
+        CARD_VIS[m] = true
+    end
+    SKIN:Bang('!ShowMeter', m)
+end
 function hide(m)
+    if isCardVisMeter(m) then
+        if CARD_VIS[m] == false then return end
+        CARD_VIS[m] = false
+        SKIN:Bang('!HideMeter', m)
+        return
+    end
     SKIN:Bang('!HideMeter', m)
     if m == 'DropHint' then
         -- a hidden zero-size meter still contributes its X/Y to DynamicWindowSize;
