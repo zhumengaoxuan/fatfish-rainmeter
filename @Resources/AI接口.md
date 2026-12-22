@@ -1,7 +1,7 @@
 # FatFishNote · AI 接口说明
 
 > 面向程序 / AI 的对接契约，不是给普通用户看的。
-> 版本：v1.11 ｜ 适用皮肤：FatFishNote
+> 版本：v1.12 ｜ 适用皮肤：FatFishNote
 
 ---
 

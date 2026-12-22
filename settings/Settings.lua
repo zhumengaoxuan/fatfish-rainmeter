@@ -113,8 +113,9 @@ local HELP_SCROLL_M = {
     { 'HelpHotRow1', 292 }, { 'HelpHotKey1', 310 }, { 'HelpHotDesc1', 310 }, { 'HelpHotRow2', 332 },
     { 'HelpHotKey2', 350 }, { 'HelpHotDesc2', 350 }, { 'HelpHotHint', 386 }, { 'HelpSecData', 416 },
     { 'HelpData1', 434 }, { 'HelpData2', 454 }, { 'HelpData3', 474 }, { 'HelpSecUpdates', 504 },
-    { 'HelpUpd11', 524 }, { 'HelpUpd11a', 524 }, { 'HelpUpd11b', 542 }, { 'HelpUpd10', 568 },
-    { 'HelpUpd10a', 568 }, { 'HelpUpd9', 594 }, { 'HelpUpd9a', 594 }, { 'HelpUpdNote', 616 },
+    { 'HelpUpd12', 524 }, { 'HelpUpd12a', 524 }, { 'HelpUpd12b', 542 }, { 'HelpUpd11', 568 },
+    { 'HelpUpd11a', 568 }, { 'HelpUpd11b', 586 }, { 'HelpUpd10', 612 }, { 'HelpUpd10a', 612 },
+    { 'HelpUpd9', 638 }, { 'HelpUpd9a', 638 }, { 'HelpUpdNote', 660 },
 }
 local HELP_FIXED_M = { 'HelpTitle', 'HelpVersion', 'HelpSub', 'HelpClip', 'HelpWheel', 'HelpTrack', 'HelpThumb', 'HelpBarHit',
     'HelpTipLabel', 'HelpTipState', 'HelpSwitch', 'HelpTipHint' }
@@ -125,7 +126,7 @@ for _, n in ipairs(HELP_FIXED_M) do HELP_M[#HELP_M + 1] = n end
 for _, it in ipairs(HELP_SCROLL_M) do HELP_M[#HELP_M + 1] = it[1] end
 
 -- Help page is a fixed-height viewport; wheel / draggable progress thumb scroll it.
-local HELP_VIEW_Y, HELP_VIEW_H, HELP_CONTENT_H, HELP_THUMB_MIN = 152, 330, 632, 24
+local HELP_VIEW_Y, HELP_VIEW_H, HELP_CONTENT_H, HELP_THUMB_MIN = 152, 330, 676, 24
 local helpScroll, helpDragging, helpThumbH = 0, false, 180
 local function helpMaxScroll() return math.max(0, HELP_CONTENT_H - HELP_VIEW_H) end
 
