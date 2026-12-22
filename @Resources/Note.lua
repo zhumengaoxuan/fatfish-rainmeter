@@ -238,7 +238,7 @@ local pending = false
 local pressMX, pressMY = nil, nil   -- 按下时的卡片内坐标（现在收回 local）
 local downX, downY = 0, 0
 local pitch, cardH = 0, 0; rows = 1
-local DRAG = { scaling = false, newGrabDX = 0, newGrabDY = 0, hintValid = true }
+local DRAG = { scaling = false, newGrabDX = 0, newGrabDY = 0, hintValid = true, lockUntil = 0, tail = 0.25 }
 local lastGrid = ''
 local SCALED = { start = 1, downX = 0, downY = 0, tipKey = nil }
 local baseDate = ''
@@ -2355,6 +2355,7 @@ end
 -- Card clicks stay locked only while a drag state is actually active. There is
 -- no post-drop cooldown: clearing the drag state immediately unlocks every card.
 function cardClicksLocked()
+    if DRAG.lockUntil and os.clock() < DRAG.lockUntil then return true end
     if NEW_DRAG then return true end
     if dragIdx and dragIdx >= 1 then return true end
     if COPY and COPY.idx then return true end
@@ -2901,6 +2902,13 @@ function cycleImg()
 end
 
 function drop(mx, my)
+    -- A real drag ends on mouse-up. Keep card clicks locked briefly so any later mouse-up
+    -- action in the same release cannot fire (e.g. color dots / hovered card commands).
+    local realDrag = (dragIdx and dragIdx >= 1 and not pending)
+        or (NEW_DRAG and not pending)
+        or DRAG.scaling
+        or (FAVUI and FAVUI.barDrag)
+    if realDrag then DRAG.lockUntil = os.clock() + DRAG.tail end
     count = #notes
     local hadFixed = NEWZ.hintFixed
     NEWZ.hintFixed = false
@@ -4308,6 +4316,7 @@ end
 function favDrop(x, y)
     local i = FAVUI.drag
     if not i then return end
+    if FAVUI.moved then DRAG.lockUntil = os.clock() + DRAG.tail end
     x = tonumber(x) or lastDragX
     y = tonumber(y) or lastDragY
     SKIN:Bang('!CommandMeasure', 'MeasureMouse', 'Stop')
@@ -4486,6 +4495,7 @@ function dropCopy(x, y)
     x = tonumber(x) or COPY.x
     y = tonumber(y) or COPY.y
     local moved = COPY.moved
+    if moved then DRAG.lockUntil = os.clock() + DRAG.tail end
     local c, r = COPY.col, COPY.row
     local fr = COPY.fixedSlot
     -- fallback only when dragCopy never got a valid target; keep COPY state alive so expansion persists
@@ -4590,6 +4600,7 @@ function dropFavCopy(x, y)
     hide('CopyCatcher')
     local idx = st.idx
     local moved = st.moved
+    if moved then DRAG.lockUntil = os.clock() + DRAG.tail end
     local c, r = st.col, st.row
     if moved and (not c or not r) and x and y and not favZoneHit(x, y) and not fixedHit(x, y) then
         local cc, rr, ok = targetCellSmart(x, y)
