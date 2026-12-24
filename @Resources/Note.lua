@@ -4185,7 +4185,8 @@ function marqueeApply()
             local off = (tonumber(WX[r.st]) or 0) % unitW
             WX[r.st] = off
             setOpt(r.name, 'StringAlign', 'LeftTop')
-            setOpt(r.name, 'X', LP + bandW - RP - off)
+            -- 从文字带左端起步：复位/回绕时文字全程铺满，不会先空行再从右侧滑入。
+            setOpt(r.name, 'X', LP - off)
             setOpt(r.name, 'Text', unit .. unit .. unit)
         end
     end
