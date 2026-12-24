@@ -4163,9 +4163,15 @@ function marqueeApply()
             setOpt('RowMeasure', 'Text', r.text)
             SKIN:Bang('!UpdateMeter', 'RowMeasure')
             textW = math.max(1, rnd(SKIN:GetMeter('RowMeasure'):GetW()))
+            -- 单段文本末尾的 gap 尾部空格会在测量时被裁掉；用 16 段重复的宽度差求真实周期，
+            -- 否则回绕时会按偏小的单段宽度取模，产生 gap 宽的跳变。
             setOpt('RowMeasure', 'Text', unit)
             SKIN:Bang('!UpdateMeter', 'RowMeasure')
-            unitW = math.max(1, rnd(SKIN:GetMeter('RowMeasure'):GetW()))
+            local unitOneW = SKIN:GetMeter('RowMeasure'):GetW()
+            setOpt('RowMeasure', 'Text', string.rep(unit, 16))
+            SKIN:Bang('!UpdateMeter', 'RowMeasure')
+            local unitManyW = SKIN:GetMeter('RowMeasure'):GetW()
+            unitW = math.max(1, (unitManyW - unitOneW) / 15)
             mc[r.name] = { fs = fs, text = r.text, unit = unit, textW = textW, unitW = unitW }
         end
         if r.name == 'WeatherText' then weatherTextW = textW end
