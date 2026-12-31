@@ -1,0 +1,2132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FatFishNote · 肥鱼便签 — 星夜柔光玻璃 Rainmeter 桌面便签板</title>
+  <meta name="description" content="FatFishNote 是一款常驻桌面的 Rainmeter 5.0+ 笔记与日程皮肤：按日期分列、拖拽排序、四色主题、自动周期便签、常驻区与收藏库，全部本地纯文本。" />
+  <meta property="og:title" content="FatFishNote · 肥鱼便签" />
+  <meta property="og:description" content="一张贴在桌面上的星夜玻璃便签板：按日期分列、随手记、自动周期任务、常驻与收藏库。" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/png" href="assets/img/note.png" />
+  <style>
+    :root {
+      --bg-deep: #090c14;
+      --bg-panel-top: rgba(30, 37, 56, 0.90);
+      --bg-panel-mid: rgba(18, 23, 36, 0.93);
+      --bg-panel-bot: rgba(13, 17, 26, 0.96);
+      --text-main: #f4f6fb;
+      --text-dim: #b8c4dc;
+      --text-muted: rgba(184, 196, 220, 0.72);
+      --accent: #f5c97b;
+      --accent-soft: rgba(245, 201, 123, 0.14);
+      --accent-border: rgba(245, 201, 123, 0.38);
+
+      /* 4 Authentic Card Themes from @Resources/theme-colors.inc */
+      --t1-bg: rgba(46, 84, 78, 0.85);
+      --t1-stroke: rgba(94, 196, 168, 0.38);
+      --t1-accent: #5ec4a8;
+      --t1-head: #e5f3ef;
+
+      --t2-bg: rgba(78, 64, 106, 0.85);
+      --t2-stroke: rgba(179, 150, 245, 0.38);
+      --t2-accent: #b396f5;
+      --t2-head: #efebf9;
+
+      --t3-bg: rgba(50, 74, 112, 0.85);
+      --t3-stroke: rgba(116, 166, 248, 0.40);
+      --t3-accent: #74a6f8;
+      --t3-head: #e6eefb;
+
+      --t4-bg: rgba(90, 68, 46, 0.85);
+      --t4-stroke: rgba(242, 185, 110, 0.40);
+      --t4-accent: #f2b96e;
+      --t4-head: #f7efe4;
+
+      --font-sans: 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Cascadia Code', 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+      --max-w: 1120px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; color-scheme: dark; }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      color: var(--text-main);
+      background: var(--bg-deep);
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(62% 48% at 14% 10%, rgba(45, 75, 110, 0.42), transparent 70%),
+        radial-gradient(56% 44% at 86% 12%, rgba(92, 62, 130, 0.34), transparent 70%),
+        radial-gradient(50% 42% at 50% 78%, rgba(245, 201, 123, 0.05), transparent 72%),
+        linear-gradient(180deg, #0b0f1b 0%, #090c14 55%, #070910 100%);
+    }
+    .ambient-bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(184, 196, 220, 0.07) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: linear-gradient(180deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.22) 60%, transparent 100%);
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; cursor: pointer; background: none; border: none; }
+    img { display: block; max-width: 100%; }
+
+    .container {
+      width: min(100% - 32px, var(--max-w));
+      margin-inline: auto;
+    }
+
+    /* Sticky Glass Nav */
+    .nav-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      background: rgba(11, 15, 26, 0.72);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    nav.topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .brand img {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.06);
+      padding: 2px;
+      object-fit: contain;
+    }
+    .ver-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 14px;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+    .nav-links a { white-space: nowrap; }
+    .nav-links a:hover { color: var(--text-main); }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+      white-space: nowrap;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, #f7d38d 0%, #eab564 100%);
+      color: #161822;
+      box-shadow: 0 6px 24px rgba(245, 201, 123, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    }
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 30px rgba(245, 201, 123, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-main);
+    }
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+    .btn-lg { padding: 12px 22px; font-size: 15px; border-radius: 14px; }
+    .btn-sm { padding: 7px 13px; font-size: 13px; border-radius: 10px; }
+
+    /* Hero */
+    .hero {
+      padding: 58px 0 42px;
+      text-align: center;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      color: var(--accent);
+      background: rgba(245, 201, 123, 0.09);
+      border: 1px solid rgba(245, 201, 123, 0.28);
+      margin-bottom: 18px;
+    }
+    .eyebrow .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+    .hero h1 {
+      margin: 0 auto 14px;
+      max-width: 780px;
+      font-size: clamp(34px, 5vw, 56px);
+      line-height: 1.13;
+      letter-spacing: -0.025em;
+      font-weight: 800;
+      background: linear-gradient(120deg, #f4f6fb 12%, #f7efe4 60%, #f5c97b 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero p.lead {
+      margin: 0 auto 26px;
+      max-width: 660px;
+      font-size: clamp(15px, 1.7vw, 17.5px);
+      color: var(--text-dim);
+      line-height: 1.65;
+    }
+    .hero-cta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .hero-meta {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 36px;
+    }
+
+    /* 1:1 Authentic FatFishNote v1.13 Interactive Board Stage */
+    .board-stage {
+      position: relative;
+      max-width: 892px;
+      margin: 0 auto;
+      text-align: left;
+    }
+    .board-stage::before {
+      content: "";
+      position: absolute;
+      inset: -16px 22px 18px;
+      border-radius: 32px;
+      background:
+        radial-gradient(55% 65% at 18% 18%, rgba(45, 75, 110, 0.36), transparent 68%),
+        radial-gradient(55% 65% at 84% 16%, rgba(92, 62, 130, 0.32), transparent 70%);
+      filter: blur(28px);
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .rain-board {
+      position: relative;
+      border-radius: 18px;
+      /* Exact FBase + top-left FBlue + top-right FPurple from Note.lua lines 1900-1904 */
+      background:
+        radial-gradient(52% 48% at 15% 18%, rgba(45, 75, 110, 0.50), transparent 72%),
+        radial-gradient(50% 50% at 88% 12%, rgba(92, 62, 130, 0.48), transparent 72%),
+        linear-gradient(180deg, var(--bg-panel-top) 0%, var(--bg-panel-mid) 45%, var(--bg-panel-bot) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        0 30px 76px rgba(0, 0, 0, 0.62),
+        0 1px 0 rgba(255, 255, 255, 0.13) inset;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      padding: 12px 24px 28px;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    #bgLedCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .board-content {
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Board Header: exact 3-part layout matching screenshot */
+    .board-header {
+      display: grid;
+      grid-template-columns: 248px 1fr 248px;
+      align-items: start;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.085);
+      min-height: 104px;
+    }
+
+    /* Left: Baked-glow Month + 2026 + Hairline + 3-week grid + Circular ≡ Toggle */
+    .cal-outer {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .cal-widget {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+      border-radius: 8px;
+      padding: 2px 2px 0;
+      transition: background 0.18s ease;
+    }
+    .cal-widget:hover { background: rgba(255, 255, 255, 0.03); }
+    .cal-top {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      line-height: 1;
+      padding-bottom: 3px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+      margin-bottom: 3px;
+    }
+    .cal-month {
+      font-size: 27px;
+      font-weight: 700;
+      line-height: 0.96;
+      color: #f4f6fb;
+      text-shadow: 0 0 12px rgba(116, 166, 248, 0.62), 0 0 24px rgba(116, 166, 248, 0.28);
+      letter-spacing: -0.02em;
+    }
+    .cal-year {
+      font-size: 10px;
+      color: rgba(244, 246, 251, 0.65);
+      font-family: var(--font-mono);
+      padding-bottom: 1px;
+    }
+    .cal-weekdays, .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .cal-weekdays {
+      font-size: 9px;
+      color: rgba(244, 246, 251, 0.56);
+      margin-bottom: 1px;
+    }
+    .cal-grid-wrap {
+      overflow: hidden;
+      transition: max-height 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      max-height: 54px;
+    }
+    .cal-widget.expanded .cal-grid-wrap { max-height: 120px; }
+    .cal-day {
+      height: 17px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9.5px;
+      font-family: var(--font-mono);
+      color: rgba(244, 246, 251, 0.78);
+      border-radius: 4px;
+      margin: 0.5px 1px;
+    }
+    .cal-day.mid-week { color: rgba(244, 246, 251, 0.92); }
+    .cal-day.dim { color: rgba(244, 246, 251, 0.42); }
+    .cal-day.today {
+      background: rgba(245, 201, 123, 0.24);
+      border: 1px solid rgba(245, 201, 123, 0.46);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Circular ≡ Expand Toggle Button (exact double-ring gold button from real skin) */
+    .cal-toggle-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(245, 201, 123, 0.05);
+      border: 1px solid rgba(245, 201, 123, 0.24);
+      margin-top: 14px;
+      transition: transform 0.16s, border-color 0.18s, background 0.18s;
+    }
+    .cal-toggle-btn:hover {
+      background: rgba(245, 201, 123, 0.14);
+      border-color: rgba(245, 201, 123, 0.55);
+      transform: scale(1.05);
+    }
+    .cal-toggle-inner {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid rgba(245, 201, 123, 0.52);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+    }
+
+    /* Center: Glowing blue-white FatFish便签 + gold ★ + Dashed 拖出新便签 */
+    .board-center-head {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding-top: 4px;
+    }
+    .board-title-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .board-title {
+      font-size: 25px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: #f4f6fb;
+      text-shadow: 0 0 14px rgba(116, 166, 248, 0.65), 0 0 28px rgba(116, 166, 248, 0.26);
+      animation: titleBreathe 3.8s ease-in-out infinite;
+      transition: color 0.2s ease, text-shadow 0.2s ease;
+      cursor: pointer;
+    }
+    .board-title:hover {
+      color: var(--accent);
+      text-shadow: 0 0 20px rgba(245, 201, 123, 0.72);
+    }
+    @keyframes titleBreathe {
+      0%, 100% { text-shadow: 0 0 12px rgba(116, 166, 248, 0.52), 0 0 24px rgba(116, 166, 248, 0.20); }
+      50% { text-shadow: 0 0 20px rgba(116, 166, 248, 0.78), 0 0 36px rgba(116, 166, 248, 0.34); }
+    }
+    .star-btn {
+      position: relative;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      font-size: 22px;
+      line-height: 1;
+      transition: transform 0.18s ease, background 0.18s ease;
+    }
+    .star-btn:hover { background: rgba(245, 201, 123, 0.12); transform: scale(1.08); }
+    .star-btn.active { text-shadow: 0 0 14px rgba(245, 201, 123, 0.9); }
+    #favLedCanvas {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 96px;
+      height: 96px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* NewZone: exact 160x40 dashed champagne-gold rounded box */
+    .new-zone {
+      position: relative;
+      width: 176px;
+      height: 40px;
+      border-radius: 8px;
+      background: rgba(245, 201, 123, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--accent);
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+    .new-zone:hover {
+      background: rgba(245, 201, 123, 0.21);
+      transform: translateY(-1px);
+    }
+    .new-zone svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .new-zone rect {
+      fill: none;
+      stroke: rgba(245, 201, 123, 0.48);
+      stroke-width: 2;
+      stroke-dasharray: 5 4;
+      stroke-dashoffset: 0;
+    }
+    .new-zone:hover rect {
+      stroke: rgba(245, 201, 123, 0.92);
+      animation: marchCW 0.65s linear infinite;
+    }
+    @keyframes marchCW {
+      to { stroke-dashoffset: -18; }
+    }
+
+    /* Right: Huge glowing icy-blue-white Clock + Amber Weather + Amber Lunar Line */
+    .board-right-head {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      text-align: right;
+      gap: 2px;
+      padding-top: 0;
+    }
+    .live-clock {
+      font-family: var(--font-sans);
+      font-size: 46px;
+      font-weight: 600;
+      line-height: 0.96;
+      letter-spacing: 0.03em;
+      font-variant-numeric: tabular-nums;
+      color: #f4f6fb;
+      text-shadow: 0 0 14px rgba(116, 166, 248, 0.56), 0 0 30px rgba(116, 166, 248, 0.22);
+      margin-bottom: 4px;
+    }
+    .weather-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
+      color: var(--accent);
+      cursor: pointer;
+      padding: 1px 4px;
+      border-radius: 6px;
+      transition: background 0.16s;
+    }
+    .weather-pill:hover { background: rgba(245, 201, 123, 0.12); }
+    .weather-pill img { width: 18px; height: 18px; object-fit: contain; }
+    .live-date {
+      font-size: 11.5px;
+      color: rgba(245, 201, 123, 0.9);
+      white-space: nowrap;
+    }
+
+    /* Favorites Popover Drawer */
+    .fav-drawer {
+      position: absolute;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      width: min(350px, calc(100% - 32px));
+      background: rgba(22, 27, 44, 0.96);
+      border: 1px solid rgba(120, 152, 210, 0.4);
+      border-radius: 14px;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.65);
+      padding: 12px 14px;
+      z-index: 20;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      backdrop-filter: blur(16px);
+    }
+    .fav-drawer.open { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+    .fav-drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .fav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      margin-bottom: 6px;
+      cursor: pointer;
+      transition: background 0.16s, border-color 0.16s;
+    }
+    .fav-item:hover { background: rgba(245, 201, 123, 0.1); border-color: rgba(245, 201, 123, 0.32); }
+    .fav-item:last-child { margin-bottom: 0; }
+    .fav-item-title { font-size: 12.5px; font-weight: 600; color: var(--text-main); }
+    .fav-item-sub { font-size: 11px; color: var(--text-muted); }
+    .fav-item-act { font-size: 11px; color: var(--accent); white-space: nowrap; }
+
+    /* Column Grid matching real B_CARD_W=240, B_GAP_X=24 */
+    .board-columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 24px;
+      padding-top: 8px;
+      min-height: 294px;
+    }
+    .col-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .col-wrap.pinned-col::after {
+      content: "";
+      position: absolute;
+      top: 38px;
+      right: -12px;
+      bottom: 4px;
+      width: 1px;
+      background: rgba(255, 255, 255, 0.10);
+      pointer-events: none;
+    }
+    /* Gold slim scroll rail right next to pinned divider */
+    .pin-scroll-rail {
+      position: absolute;
+      top: 44px;
+      right: -19px;
+      bottom: 8px;
+      width: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    .pin-scroll-thumb {
+      width: 2.5px;
+      height: 82%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(245, 201, 123, 0.18), rgba(245, 201, 123, 0.72), rgba(245, 201, 123, 0.45));
+    }
+    .pin-scroll-arrow {
+      font-size: 7px;
+      color: rgba(245, 201, 123, 0.78);
+      line-height: 1;
+    }
+
+    .col-head {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 36px;
+      margin-bottom: 6px;
+    }
+    .col-title-main {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: rgba(244, 246, 251, 0.90);
+      line-height: 1.25;
+    }
+    .col-title-main.is-today { color: var(--accent); }
+    .col-weather-sub {
+      font-size: 11px;
+      color: rgba(184, 196, 220, 0.72);
+      line-height: 1.2;
+    }
+
+    /* Pager ‹ › sitting neatly on the left of Today column header (exact screenshot position!) */
+    .pager-btns {
+      position: absolute;
+      left: -26px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: inline-flex;
+      gap: 4px;
+      z-index: 4;
+    }
+    .pager-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      line-height: 1;
+      color: var(--accent);
+      background: rgba(245, 201, 123, 0.08);
+      border: 1px solid rgba(245, 201, 123, 0.34);
+      transition: background 0.16s, border-color 0.16s;
+    }
+    .pager-btn:hover { background: rgba(245, 201, 123, 0.22); border-color: rgba(245, 201, 123, 0.6); }
+    .pager-btn.hidden { display: none; }
+
+    .col-list {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 256px;
+      border-radius: 12px;
+      transition: background 0.18s ease, box-shadow 0.18s ease;
+    }
+    .col-list.drag-over {
+      background: rgba(245, 201, 123, 0.07);
+      box-shadow: 0 0 0 1.5px rgba(245, 201, 123, 0.45) inset;
+    }
+    .empty-slot {
+      min-height: 124px;
+      border-radius: 12px;
+      border: 1px dashed rgba(184, 196, 220, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: rgba(184, 196, 220, 0.36);
+      background: rgba(28, 38, 64, 0.14);
+    }
+
+    /* EXACT 1:1 Authentic Note Card: short centered pill bar + A2 glow + colored dot + crisp rounded glass */
+    .note-card {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      min-height: 124px;
+      display: flex;
+      flex-direction: column;
+      cursor: grab;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.25s ease, border-color 0.25s ease;
+      border: 1px solid var(--t1-stroke);
+      background: var(--t1-bg);
+    }
+    .note-card:active { cursor: grabbing; }
+    .note-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32); }
+    .note-card.dragging { opacity: 0.48; transform: scale(0.98); }
+
+    .note-card[data-theme="1"] { background: var(--t1-bg); border-color: var(--t1-stroke); --card-accent: var(--t1-accent); --card-head: var(--t1-head); }
+    .note-card[data-theme="2"] { background: var(--t2-bg); border-color: var(--t2-stroke); --card-accent: var(--t2-accent); --card-head: var(--t2-head); }
+    .note-card[data-theme="3"] { background: var(--t3-bg); border-color: var(--t3-stroke); --card-accent: var(--t3-accent); --card-head: var(--t3-head); }
+    .note-card[data-theme="4"] { background: var(--t4-bg); border-color: var(--t4-stroke); --card-accent: var(--t4-accent); --card-head: var(--t4-head); }
+
+    /* Soft A2 top glow spilling down from the centered pill bar */
+    .note-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 16px;
+      right: 16px;
+      height: 36px;
+      background: radial-gradient(50% 100% at 50% 0%, color-mix(in srgb, var(--card-accent) 34%, transparent) 0%, transparent 100%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Short centered rounded top accent pill clipped at the top edge */
+    .note-bar-hit {
+      position: absolute;
+      top: 0;
+      left: 34px;
+      right: 34px;
+      height: 14px;
+      cursor: pointer;
+      z-index: 4;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .note-bar {
+      width: 100%;
+      height: 4px;
+      border-radius: 0 0 4px 4px;
+      background: var(--card-accent);
+      box-shadow: 0 0 10px color-mix(in srgb, var(--card-accent) 75%, transparent);
+      transition: height 0.16s ease, filter 0.16s ease;
+    }
+    .note-bar-hit:hover .note-bar {
+      height: 6px;
+      filter: brightness(1.18);
+    }
+
+    .note-inner {
+      position: relative;
+      padding: 13px 14px 12px;
+      flex: 1;
+      z-index: 2;
+    }
+    .note-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .note-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .note-dot {
+      width: 5.5px;
+      height: 5.5px;
+      border-radius: 50%;
+      background: var(--card-accent);
+      flex-shrink: 0;
+    }
+    .note-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      outline: none;
+      border-radius: 4px;
+      padding: 0 2px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+    }
+    .note-title:focus, .note-body:focus {
+      background: rgba(0, 0, 0, 0.25);
+      box-shadow: 0 0 0 1px var(--card-accent);
+    }
+    .note-actions {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      opacity: 0;
+      transition: opacity 0.16s ease;
+    }
+    .note-card:hover .note-actions, .note-card:focus-within .note-actions { opacity: 1; }
+    .note-icon-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: rgba(244, 246, 251, 0.85);
+      background: color-mix(in srgb, var(--card-accent) 12%, transparent);
+      border: 1px solid color-mix(in srgb, var(--card-accent) 42%, transparent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+    .note-icon-btn:hover { background: color-mix(in srgb, var(--card-accent) 28%, transparent); color: #fff; }
+    .note-icon-btn.del:hover { background: rgba(239, 98, 98, 0.45); border-color: rgba(239, 98, 98, 0.7); }
+
+    .note-body {
+      font-size: 12.5px;
+      line-height: 1.55;
+      font-weight: 500;
+      color: var(--card-head);
+      white-space: pre-wrap;
+      word-break: break-word;
+      outline: none;
+      border-radius: 4px;
+      padding: 1px 2px;
+      min-height: 54px;
+    }
+    .note-card.has-sticker .note-body {
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65), 0 0 6px rgba(0, 0, 0, 0.35);
+      padding-right: 48px;
+    }
+    .note-sticker {
+      position: absolute;
+      right: -4px;
+      bottom: -8px;
+      width: 100px;
+      height: 100px;
+      object-fit: contain;
+      opacity: 0.56;
+      pointer-events: none;
+      z-index: 1;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+    .note-card.is-empty-body .note-sticker {
+      right: 50%;
+      bottom: 8px;
+      transform: translateX(50%);
+      width: 78px;
+      height: 78px;
+      opacity: 1;
+    }
+
+    /* Resize grip: exact 3 rounded 45° champagne-gold slashes */
+    .resize-grip {
+      position: absolute;
+      right: 8px;
+      bottom: 7px;
+      width: 22px;
+      height: 22px;
+      pointer-events: auto;
+      z-index: 4;
+      cursor: nwse-resize;
+      opacity: 0.75;
+      transition: opacity 0.2s ease, filter 0.2s ease;
+    }
+    .resize-grip:hover {
+      opacity: 1;
+      filter: drop-shadow(0 0 6px rgba(245, 201, 123, 0.75));
+    }
+
+    /* Toast BELOW board so it never covers any 3rd note card */
+    .toast-slot {
+      min-height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 10px;
+    }
+    .board-toast {
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--text-main);
+      background: rgba(15, 20, 32, 0.92);
+      border: 1px solid rgba(245, 201, 123, 0.38);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+      opacity: 0;
+      transform: translateY(4px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      white-space: nowrap;
+    }
+    .board-toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Interactive Hints Strip */
+    .hint-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .hint-chip {
+      font-size: 12px;
+      color: var(--text-dim);
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .hint-chip strong { color: var(--accent); font-weight: 600; }
+
+    /* Sections */
+    section.block { padding: 72px 0; }
+    .section-head {
+      text-align: center;
+      max-width: 640px;
+      margin: 0 auto 44px;
+    }
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    .section-head h2 {
+      margin: 0 0 12px;
+      font-size: clamp(26px, 3.2vw, 36px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .section-head p { margin: 0; color: var(--text-dim); font-size: 15.5px; }
+
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .bento-card {
+      padding: 24px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(28, 36, 56, 0.62) 0%, rgba(16, 21, 34, 0.72) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.28);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .bento-card:hover { transform: translateY(-2px); border-color: rgba(245, 201, 123, 0.26); }
+    .bento-card .top-accent { width: 34px; height: 4px; border-radius: 999px; margin-bottom: 16px; }
+    .bento-card h3 { margin: 0 0 8px; font-size: 17px; font-weight: 700; color: var(--text-main); }
+    .bento-card p { margin: 0; font-size: 14px; color: var(--text-dim); line-height: 1.62; }
+    .kbd-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .kbd-pair { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-dim); }
+    kbd {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+      color: var(--text-main);
+    }
+
+    /* Palette & Stickers */
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 36px;
+    }
+    .swatch {
+      padding: 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.18s ease;
+    }
+    .swatch:hover { transform: translateY(-2px); }
+    .swatch-bar { height: 6px; border-radius: 999px; width: 68%; margin-inline: auto; }
+    .swatch-name { font-size: 14.5px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+    .swatch-dot { width: 6px; height: 6px; border-radius: 50%; }
+    .swatch-code { font-family: var(--font-mono); font-size: 12px; opacity: 0.8; }
+
+    .sticker-panel {
+      padding: 26px;
+      border-radius: 20px;
+      background: linear-gradient(180deg, rgba(26, 33, 52, 0.62) 0%, rgba(15, 20, 32, 0.72) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .sticker-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .sticker-panel-head h3 { margin: 0; font-size: 17px; }
+    .sticker-panel-head span { font-size: 12.5px; color: var(--text-muted); }
+    .sticker-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+    .sticker-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 12px 8px 10px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+    .sticker-tile:hover { transform: translateY(-3px); background: rgba(245, 201, 123, 0.07); border-color: rgba(245, 201, 123, 0.3); }
+    .sticker-tile img { width: 68px; height: 68px; object-fit: contain; }
+    .sticker-tile span { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+
+    /* Install Steps */
+    .steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 22px; }
+    .step-card { padding: 24px; border-radius: 18px; background: rgba(22, 28, 46, 0.62); border: 1px solid rgba(255, 255, 255, 0.09); }
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: #161822;
+      background: var(--accent);
+      margin-bottom: 14px;
+    }
+    .step-card h3 { margin: 0 0 8px; font-size: 16.5px; }
+    .step-card p { margin: 0; font-size: 14px; color: var(--text-dim); }
+    .step-card a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+    .install-note {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 16px 20px;
+      border-radius: 14px;
+      background: rgba(245, 201, 123, 0.06);
+      border: 1px solid rgba(245, 201, 123, 0.22);
+      font-size: 13.5px;
+      color: var(--text-dim);
+    }
+    .install-note code {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--accent);
+      background: rgba(0, 0, 0, 0.3);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    /* Timeline */
+    .timeline { display: flex; flex-direction: column; gap: 12px; max-width: 860px; margin: 0 auto; }
+    .rel-card {
+      padding: 20px 22px;
+      border-radius: 16px;
+      background: rgba(22, 28, 46, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .rel-card.latest {
+      border-color: rgba(245, 201, 123, 0.35);
+      background: linear-gradient(135deg, rgba(42, 48, 72, 0.72) 0%, rgba(20, 26, 42, 0.8) 100%);
+    }
+    .rel-tag {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 4px 10px;
+      border-radius: 10px;
+      text-align: center;
+    }
+    .rel-body { font-size: 14px; color: var(--text-dim); }
+    .rel-body strong { color: var(--text-main); }
+    .rel-body ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+
+    details.older-releases {
+      margin-top: 8px;
+      border-radius: 16px;
+      background: rgba(18, 23, 38, 0.54);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 14px 20px;
+    }
+    details.older-releases summary {
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-dim);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    details.older-releases summary:hover { color: var(--accent); }
+    details.older-releases[open] summary { margin-bottom: 14px; }
+    .old-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    .old-table td { padding: 9px 10px; border-top: 1px solid rgba(255, 255, 255, 0.06); vertical-align: top; color: var(--text-dim); }
+    .old-table td:first-child { width: 72px; font-family: var(--font-mono); font-weight: 600; color: var(--accent); white-space: nowrap; }
+
+    /* Footer */
+    footer { border-top: 1px solid rgba(255, 255, 255, 0.08); padding: 44px 0 56px; margin-top: 32px; }
+    .license-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 28px; }
+    .license-box {
+      padding: 18px 20px;
+      border-radius: 14px;
+      background: rgba(20, 26, 42, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+    .license-box strong { color: var(--text-main); display: block; margin-bottom: 5px; font-size: 13.5px; }
+    .license-box a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+    .footer-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
+    .footer-links a:hover { color: var(--accent); }
+
+    /* Responsive */
+    @media (max-width: 920px) {
+      .nav-links { display: none; }
+      .bento { grid-template-columns: repeat(2, 1fr); }
+      .palette-grid { grid-template-columns: repeat(2, 1fr); }
+      .sticker-grid { grid-template-columns: repeat(4, 1fr); }
+      .board-header { grid-template-columns: 1fr 1fr; }
+      .board-center-head { grid-column: 1 / -1; order: -1; }
+      .board-columns { grid-template-columns: 1fr 1fr; }
+      .col-wrap.pinned-col { grid-column: 1 / -1; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 14px; }
+      .col-wrap.pinned-col::after, .pin-scroll-rail, .pager-btns { position: static; transform: none; display: none; }
+    }
+    @media (max-width: 640px) {
+      .hero { padding-top: 38px; }
+      .bento, .steps-grid, .license-grid, .board-columns { grid-template-columns: 1fr; }
+      .sticker-grid { grid-template-columns: repeat(3, 1fr); }
+      .board-header { grid-template-columns: 1fr; text-align: center; }
+      .board-right-head { align-items: center; text-align: center; }
+      .rel-card { grid-template-columns: 1fr; gap: 8px; }
+      .rel-tag { justify-self: start; }
+      .rain-board { padding: 14px 16px 22px; }
+      .live-clock { font-size: 36px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <div class="nav-wrap">
+    <nav class="topbar container">
+      <a href="#top" class="brand">
+        <img src="assets/img/note.png" alt="FatFishNote icon" />
+        <span>FatFishNote</span>
+        <span class="ver-pill">v1.13</span>
+      </a>
+      <div class="nav-links">
+        <a href="#demo">交互体验</a>
+        <a href="#features">核心特性</a>
+        <a href="#design">主题与贴图</a>
+        <a href="#install">安装使用</a>
+        <a href="#changelog">更新记录</a>
+      </div>
+      <div class="nav-actions">
+        <a class="btn btn-ghost btn-sm" href="https://github.com/zhumengaoxuan/fatfish-rainmeter" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/zhumengaoxuan/fatfish-rainmeter/releases/download/v1.13/FatFishNote_v1.13.rmskin">下载 v1.13</a>
+      </div>
+    </nav>
+  </div>
+
+  <main id="top">
+    <section class="hero container">
+      <div class="eyebrow">
+        <span class="dot"></span>
+        <span>Rainmeter 5.0+ · Windows 10 / 11 · 星夜琥珀玻璃</span>
+      </div>
+      <h1>贴在桌面上的<br />星夜玻璃便签板</h1>
+      <p class="lead">
+        每一天是一列，便签是列里的卡片。随手记、拖拽排、自动生成周期任务；重要的固定在左侧常驻区，暂不用的收进收藏库，数据全部保存为本地纯文本。
+      </p>
+      <div class="hero-cta">
+        <a class="btn btn-primary btn-lg" href="https://github.com/zhumengaoxuan/fatfish-rainmeter/releases/download/v1.13/FatFishNote_v1.13.rmskin">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          下载 FatFishNote_v1.13.rmskin（1.1 MB）
+        </a>
+        <a class="btn btn-ghost btn-lg" href="https://github.com/zhumengaoxuan/fatfish-rainmeter" target="_blank" rel="noopener">
+          查看源码与文档
+        </a>
+      </div>
+      <div class="hero-meta">零遥测 · 演示数据已脱敏 · PolyForm Noncommercial 1.0.0（贴图 MIT）</div>
+
+      <!-- 1:1 Authentic FatFishNote v1.13 Interactive Board -->
+      <div id="demo" class="board-stage">
+        <div class="rain-board" id="rainBoard">
+          <canvas id="bgLedCanvas"></canvas>
+          <div class="board-content">
+            <div class="board-header">
+              <!-- Left: Calendar + Round ≡ Toggle -->
+              <div class="cal-outer">
+                <div class="cal-widget" id="calWidget" title="点击展开 / 收起全月">
+                  <div class="cal-top">
+                    <span class="cal-month" id="calMonth">12月</span>
+                    <span class="cal-year" id="calYear">2026</span>
+                  </div>
+                  <div class="cal-weekdays">
+                    <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+                  </div>
+                  <div class="cal-grid-wrap">
+                    <div class="cal-grid" id="calGrid"></div>
+                  </div>
+                </div>
+                <button class="cal-toggle-btn" id="calToggleBtn" type="button" aria-label="展开全月" title="展开全月 / 收起为三周">
+                  <span class="cal-toggle-inner">
+                    <svg id="calToggleIcon" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                      <line x1="2" y1="3" x2="10" y2="3"></line>
+                      <line x1="2" y1="6" x2="10" y2="6"></line>
+                      <line x1="2" y1="9" x2="10" y2="9"></line>
+                    </svg>
+                  </span>
+                </button>
+              </div>
+
+              <!-- Center: Glowing blue-white Title + Gold ★ + Dashed 拖出新便签 -->
+              <div class="board-center-head">
+                <div class="board-title-row">
+                  <span class="board-title" id="boardTitle">FatFish便签</span>
+                  <button class="star-btn" id="starBtn" type="button" aria-label="打开收藏库">
+                    ★
+                    <canvas id="favLedCanvas"></canvas>
+                  </button>
+                </div>
+                <button class="new-zone" id="newZoneBtn" type="button">
+                  <svg viewBox="0 0 176 40" preserveAspectRatio="none">
+                    <rect x="1.5" y="1.5" width="173" height="37" rx="7"></rect>
+                  </svg>
+                  <span>拖出新便签</span>
+                </button>
+              </div>
+
+              <!-- Right: Huge Glowing Clock + Amber Weather + Amber Lunar Line -->
+              <div class="board-right-head">
+                <div class="live-clock" id="liveClock">12:08</div>
+                <button class="weather-pill" id="weatherBtn" type="button" title="点击切换演示城市">
+                  <img id="weatherIcon" src="assets/weather/sunny.png" alt="天气图标" />
+                  <span id="weatherText">北京  6°  晴</span>
+                </button>
+                <div class="live-date" id="liveDate">12月31日 周四 · 农历冬月廿三 · 冬至</div>
+              </div>
+            </div>
+
+            <!-- Favorites Drawer -->
+            <div class="fav-drawer" id="favDrawer" aria-hidden="true">
+              <div class="fav-drawer-head">
+                <span>★ 收藏库（演示 · 上限 50 条）</span>
+                <button type="button" id="favCloseBtn" style="color:var(--text-dim);font-size:15px;">×</button>
+              </div>
+              <div id="favList"></div>
+            </div>
+
+            <!-- Columns -->
+            <div class="board-columns" id="boardColumns"></div>
+          </div>
+
+          <!-- Resize grip: 3 rounded 45° champagne-gold slashes -->
+          <svg class="resize-grip" viewBox="0 0 24 24" aria-hidden="true">
+            <g stroke="#f5c97b" stroke-linecap="round" stroke-width="2.4">
+              <line x1="4" y1="20" x2="20" y2="4" stroke-opacity="0.9"></line>
+              <line x1="10" y1="21" x2="21" y2="10" stroke-opacity="0.72"></line>
+              <line x1="16" y1="21" x2="21" y2="16" stroke-opacity="0.54"></line>
+            </g>
+          </svg>
+        </div>
+
+        <div class="toast-slot">
+          <div class="board-toast" id="boardToast"></div>
+        </div>
+
+        <div class="hint-strip">
+          <span class="hint-chip"><strong>点击空白玻璃</strong> · 37 点 LED 烟花</span>
+          <span class="hint-chip"><strong>点 ★ 星标</strong> · 点阵脉动与收藏库</span>
+          <span class="hint-chip"><strong>点卡片顶部短条</strong> · 循环四套主题色</span>
+          <span class="hint-chip"><strong>拖拽 / 双击</strong> · 移动卡片与行内编辑</span>
+          <span class="hint-chip"><strong>点日历 / ≡ 钮</strong> · 三周 / 全月切换</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Features -->
+    <section id="features" class="block container">
+      <div class="section-head">
+        <div class="section-kicker">Features</div>
+        <h2>顺手、克制、耐看</h2>
+        <p>为每天常开在桌面的工具打磨交互细节：不打扰视线，需要时一秒唤出。</p>
+      </div>
+      <div class="bento">
+        <article class="bento-card">
+          <div class="top-accent" style="background:var(--t1-accent)"></div>
+          <h3>按日期分列 · 精准拖拽</h3>
+          <p>今天、明天、最多回看 4 天历史。按目标卡上半插前、下半插后，左键移动、右键复制，拖到板外还能直接扩展新列与新行。</p>
+        </article>
+        <article class="bento-card">
+          <div class="top-accent" style="background:var(--t2-accent)"></div>
+          <h3>常驻区与收藏库</h3>
+          <p>重要的便签拖进左侧「常驻」列，翻页也不消失；暂时不用的收进右上角 ★ 收藏库（上限 50 条），误删也会留存回收记录。</p>
+        </article>
+        <article class="bento-card">
+          <div class="top-accent" style="background:var(--accent)"></div>
+          <h3>全局热键随手快记</h3>
+          <p>在任何窗口按下快捷键，输入框自动置顶并聚焦，回车即落盘，Esc 取消，也可以从右键菜单直接进入。</p>
+          <div class="kbd-row">
+            <span class="kbd-pair"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>M</kbd> 常驻区</span>
+            <span class="kbd-pair"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>N</kbd> 今天</span>
+          </div>
+        </article>
+        <article class="bento-card">
+          <div class="top-accent" style="background:var(--t3-accent)"></div>
+          <h3>四模式自动便签</h3>
+          <p>内置间隔天数、每月第 X 日、按月轮换、按日轮换四种规则。手动改过正文、配色或贴图后自动锁定，重建规则不会覆盖你的改动。</p>
+        </article>
+        <article class="bento-card">
+          <div class="top-accent" style="background:var(--t4-accent)"></div>
+          <h3>本地纯文本 & AI 投递</h3>
+          <p>所有便签以 GBK 纯文本存放在 <code style="font-family:var(--font-mono);color:var(--accent);font-size:12.5px;">@Resources/notes.txt</code>。另附 <code style="font-family:var(--font-mono);color:var(--accent);font-size:12.5px;">AI接口.md</code> 协议，外部程序投递 <code style="font-family:var(--font-mono);color:var(--accent);font-size:12.5px;">ai_drop.txt</code> 每 4.8 秒自动导入。</p>
+        </article>
+        <article class="bento-card">
+          <div class="top-accent" style="background:linear-gradient(90deg,var(--t1-accent),var(--t2-accent),var(--t3-accent),var(--t4-accent))"></div>
+          <h3>星夜细节 & 0.6×–2.5× 缩放</h3>
+          <p>22 枚天气图标、当季番剧便签、烘焙发光月份与时钟、三周/全月滑动切换、37 点 LED 彩蛋；v1.13 引入可见组与状态缓存优化。</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Design Palette & Stickers -->
+    <section id="design" class="block container">
+      <div class="section-head">
+        <div class="section-kicker">Visual System</div>
+        <h2>星夜琥珀 · 四套卡片主题与 12 枚贴图</h2>
+        <p>配色直接提取自 <code style="font-family:var(--font-mono);color:var(--accent);font-size:13.5px;">@Resources/theme-colors.inc</code>；贴图支持放入自定义 PNG 一键扫描扩充。</p>
+      </div>
+
+      <div class="palette-grid">
+        <div class="swatch" data-apply-theme="1" style="background:var(--t1-bg);border-color:var(--t1-stroke);color:var(--t1-head)">
+          <div class="swatch-bar" style="background:var(--t1-accent)"></div>
+          <div class="swatch-name"><span class="swatch-dot" style="background:var(--t1-accent)"></span>鼠尾草青绿</div>
+          <div class="swatch-code">#5EC4A8 · rgb(94,196,168)</div>
+        </div>
+        <div class="swatch" data-apply-theme="2" style="background:var(--t2-bg);border-color:var(--t2-stroke);color:var(--t2-head)">
+          <div class="swatch-bar" style="background:var(--t2-accent)"></div>
+          <div class="swatch-name"><span class="swatch-dot" style="background:var(--t2-accent)"></span>暮色薰衣草</div>
+          <div class="swatch-code">#B396F5 · rgb(179,150,245)</div>
+        </div>
+        <div class="swatch" data-apply-theme="3" style="background:var(--t3-bg);border-color:var(--t3-stroke);color:var(--t3-head)">
+          <div class="swatch-bar" style="background:var(--t3-accent)"></div>
+          <div class="swatch-name"><span class="swatch-dot" style="background:var(--t3-accent)"></span>静谧星海蓝</div>
+          <div class="swatch-code">#74A6F8 · rgb(116,166,248)</div>
+        </div>
+        <div class="swatch" data-apply-theme="4" style="background:var(--t4-bg);border-color:var(--t4-stroke);color:var(--t4-head)">
+          <div class="swatch-bar" style="background:var(--t4-accent)"></div>
+          <div class="swatch-name"><span class="swatch-dot" style="background:var(--t4-accent)"></span>琥珀暖茶橙</div>
+          <div class="swatch-code">#F2B96E · rgb(242,185,110)</div>
+        </div>
+      </div>
+
+      <div class="sticker-panel">
+        <div class="sticker-panel-head">
+          <h3>内置 12 枚卡片角标 / 空卡插图</h3>
+          <span>正文非空时为右下角半透明水印（108px）；为空时居中不透明（88px） · 来源：<a href="https://github.com/PC2005-cloud/dsh-pet" target="_blank" rel="noopener" style="color:var(--accent)">dsh-pet v0.3.7</a> (MIT)</span>
+        </div>
+        <div class="sticker-grid" id="stickerGrid"></div>
+      </div>
+    </section>
+
+    <!-- Install -->
+    <section id="install" class="block container">
+      <div class="section-head">
+        <div class="section-kicker">Quick Start</div>
+        <h2>三步放到你的桌面上</h2>
+        <p>推荐通过 Rainmeter 标准安装包 <code style="font-family:var(--font-mono);color:var(--accent);font-size:13.5px;">.rmskin</code> 安装，发布包由白名单脚本自动校验零敏感信息。</p>
+      </div>
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-num">1</div>
+          <h3>安装 Rainmeter 5.0+</h3>
+          <p>支持 Windows 10 及以上系统（依赖 TextEdit 插件）。前往 <a href="https://www.rainmeter.net/" target="_blank" rel="noopener">rainmeter.net</a> 获取最新版。</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">2</div>
+          <h3>双击安装包</h3>
+          <p>下载 <a href="https://github.com/zhumengaoxuan/fatfish-rainmeter/releases/download/v1.13/FatFishNote_v1.13.rmskin">FatFishNote_v1.13.rmskin</a>，双击按向导安装，便签板会自动出现在桌面。</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">3</div>
+          <h3>开始记录</h3>
+          <p>按 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>N</kbd> 随手记一条，或从「拖出新便签」框拖出一张；右键该区域可打开四页签设置页。</p>
+        </div>
+      </div>
+      <div class="install-note">
+        <div>手动安装：将 <code>FatFishNote</code> 文件夹放入 <code>文档\Rainmeter\Skins\</code>，在管理器加载 <code>FatFishNote\FatFishNote.ini</code>。</div>
+        <div>默认城市：<strong>北京</strong>（设置页随时切换）</div>
+      </div>
+    </section>
+
+    <!-- Changelog -->
+    <section id="changelog" class="block container">
+      <div class="section-head">
+        <div class="section-kicker">Changelog</div>
+        <h2>持续打磨的版本记录</h2>
+        <p>从最初的日期列雏形，演进到今天的星夜玻璃工作台。</p>
+      </div>
+      <div class="timeline">
+        <article class="rel-card latest">
+          <div class="rel-tag">v1.13</div>
+          <div class="rel-body">
+            <strong>拖拽手感、性能缓存与混合许可</strong>
+            <ul>
+              <li>同列拖动预览改用原列插入缝，与实际落点完全一致；常驻区支持上半插前/下半插后与原位虚线框，修复拖到下方扩展板面时重复显示。</li>
+              <li>缩放仅更新可见 <code>ScaleCore/CardSlot</code> 组，新增 <code>setOpt</code> 值缓存、可见性缓存与差量更新，空闲自动隐藏特效 Meter。</li>
+              <li>收藏星标恢复主题香槟金；原创代码与自创素材采用 PolyForm Noncommercial 1.0.0，内置第三方贴图保留 MIT。</li>
+            </ul>
+          </div>
+        </article>
+        <article class="rel-card">
+          <div class="rel-tag">v1.12</div>
+          <div class="rel-body">
+            <strong>37 点圆形 LED 点阵脉动与背景烟花彩蛋</strong>
+            <ul>
+              <li>点击 ★ 收藏星标触发 3/5/7/7/7/5/3 圆形点阵脉冲，三层柔光 + 白芯扩散淡出。</li>
+              <li>点击空白背景触发三槽位并发 LED 烟花（10px 灯珠步距 / 5px 灯珠），按四卡主题色映射，特效模块拆分为独立 <code>fx-favled.inc</code>、<code>fx-bgled.inc</code>。</li>
+            </ul>
+          </div>
+        </article>
+        <article class="rel-card">
+          <div class="rel-tag">v1.11</div>
+          <div class="rel-body">
+            <strong>三周折叠日历、香槟金缩放手柄与滚动帮助页</strong>
+            <ul>
+              <li>默认显示三行周视窗（上周/本周/下周）与烘焙发光月份 PNG，0.42s 滑页动画展开/收起全月。</li>
+              <li>右下角缩放手柄定型为三条 45° 圆头香槟金斜杠；设置页新增固定头尾的「帮助」滚动页签，收敛冗余原生 ToolTip。</li>
+            </ul>
+          </div>
+        </article>
+
+        <details class="older-releases">
+          <summary>
+            <span>展开更早版本（v1.10 → v1.0）</span>
+            <span style="font-family:var(--font-mono);font-size:12px;">+</span>
+          </summary>
+          <table class="old-table">
+            <tr><td>v1.10</td><td>设置页重做为「天气 / 自动便签 / 森空岛」三页签并按内容自动伸缩；贴图选择器重做为同主题色玻璃卡片（4×3 大缩略图）。</td></tr>
+            <tr><td>v1.9</td><td>翻页箭头并排左侧且自动隐藏不可用方向；历史页解锁全部编辑/拖拽；「拖出新便签」支持悬停顺时针履带流动。</td></tr>
+            <tr><td>v1.8</td><td>右上角时钟放大 1.5×、接入 22 枚 WMO 天气图标；加粗顶部高亮短条，点击即换色；悬停才显示删除按钮。</td></tr>
+            <tr><td>v1.7</td><td>确立四套星夜主题色（青绿 / 紫 / 蓝 / 金橙）；缩放上限 2.5× 并全程显示百分比；今日日期改香槟金胶囊。</td></tr>
+            <tr><td>v1.6</td><td>新增常驻区、全局热键快记（Ctrl+Alt+M/N）、今日番剧便签与卡片插图角标。</td></tr>
+            <tr><td>v1.5</td><td>收藏库完善：拖入收藏、拖出恢复/删除、拖拽扩展新日期列。</td></tr>
+            <tr><td>v1.4</td><td>收藏库基础功能、列表分页与拖动排序。</td></tr>
+            <tr><td>v1.2</td><td>自动便签、主题配色与跑马灯。</td></tr>
+            <tr><td>v1.0</td><td>初版：按日期分列的桌面便签板。</td></tr>
+          </table>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <div class="license-grid">
+      <div class="license-box">
+        <strong>原创代码与自创素材 · PolyForm Noncommercial 1.0.0</strong>
+        主皮肤、Lua 脚本、<code>fx-*.inc</code>、<code>settings/</code>、<code>imgpicker/</code> 与构建脚本允许个人学习、研究、爱好项目及非营利组织等非商业用途；商用需另行取得作者许可。详见 <a href="https://github.com/zhumengaoxuan/fatfish-rainmeter/blob/master/LICENSE" target="_blank" rel="noopener">LICENSE</a>。
+      </div>
+      <div class="license-box">
+        <strong>第三方贴图素材 · MIT License</strong>
+        本页及仓库 <code>@Resources/img/</code> 下的 12 枚 PNG 截取自 <a href="https://github.com/PC2005-cloud/dsh-pet" target="_blank" rel="noopener">dsh-pet v0.3.7</a>（© 2026 PC2005-cloud），沿用 MIT License，不适用上述非商业限制。详见 <a href="assets/img/NOTICE.txt" target="_blank" rel="noopener">NOTICE.txt</a>。
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>FatFishNote · 肥鱼便签 · Made by 肥鱼</span>
+      <div class="footer-links">
+        <a href="https://github.com/zhumengaoxuan/fatfish-rainmeter" target="_blank" rel="noopener">GitHub 仓库</a>
+        <a href="https://github.com/zhumengaoxuan/fatfish-rainmeter/releases" target="_blank" rel="noopener">全部版本</a>
+        <a href="https://github.com/zhumengaoxuan/fatfish-rainmeter/blob/master/%40Resources/AI%E6%8E%A5%E5%8F%A3.md" target="_blank" rel="noopener">AI 接口协议</a>
+        <a href="https://github.com/zhumengaoxuan/fatfish-rainmeter/issues" target="_blank" rel="noopener">问题反馈</a>
+        <a href="https://www.rainmeter.net/" target="_blank" rel="noopener">Rainmeter 官网</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const STICKERS = ['cat','dance','dove','flute','gift','happy','leaves','note','pumpkin','rice','snack','snowman'];
+      const THEME_ACCENTS = {
+        1: [94, 196, 168],
+        2: [179, 150, 245],
+        3: [116, 166, 248],
+        4: [242, 185, 110],
+      };
+      const THEME_NAMES = {
+        1: '鼠尾草青绿',
+        2: '暮色薰衣草',
+        3: '静谧星海蓝',
+        4: '琥珀暖茶橙',
+      };
+      const CITIES = [
+        { name: '北京', desc: '6°  晴', icon: 'assets/weather/sunny.png', sub0: '多云 -3~6°', sub1: '晴 -4~5°' },
+        { name: '上海', desc: '11°  多云', icon: 'assets/weather/partly_cloudy.png', sub0: '多云 5~11°', sub1: '阴 6~12°' },
+        { name: '杭州', desc: '9°  小雨', icon: 'assets/weather/light_rain.png', sub0: '小雨 4~9°', sub1: '多云 3~10°' },
+        { name: '成都', desc: '10°  阴', icon: 'assets/weather/overcast.png', sub0: '阴 5~10°', sub1: '小雨 6~9°' },
+      ];
+
+      // Populate 12-sticker gallery
+      const stickerGrid = document.getElementById('stickerGrid');
+      STICKERS.forEach(name => {
+        const el = document.createElement('div');
+        el.className = 'sticker-tile';
+        el.innerHTML = `<img src="assets/img/${name}.png" alt="${name}" loading="lazy" /><span>${name}</span>`;
+        stickerGrid.appendChild(el);
+      });
+
+      // Toast helper
+      const toastEl = document.getElementById('boardToast');
+      let toastTimer;
+      function toast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2100);
+      }
+
+      // Live clock & date
+      const clockEl = document.getElementById('liveClock');
+      const dateEl = document.getElementById('liveDate');
+      const WEEK_CN = ['周日','周一','周二','周三','周四','周五','周六'];
+      const nowBase = new Date();
+      function updateClock() {
+        const d = new Date();
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        clockEl.textContent = `${hh}:${mm}`;
+        // Show clean generic date line (keep lunar hint realistic for demo date)
+        dateEl.textContent = `${d.getMonth() + 1}月${d.getDate()}日 ${WEEK_CN[d.getDay()]} · 演示日期`;
+      }
+      updateClock();
+      setInterval(updateClock, 15000);
+
+      // Weather city cycler (100% generic preset cities)
+      let cityIdx = 0;
+      const weatherBtn = document.getElementById('weatherBtn');
+      const weatherIcon = document.getElementById('weatherIcon');
+      const weatherText = document.getElementById('weatherText');
+      weatherBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        cityIdx = (cityIdx + 1) % CITIES.length;
+        const c = CITIES[cityIdx];
+        weatherIcon.src = c.icon;
+        weatherText.textContent = `${c.name}  ${c.desc}`;
+        renderBoard();
+        toast(`已切换演示城市：${c.name}`);
+      });
+
+      // Mini Calendar (3-week default / expandable full month)
+      const calWidget = document.getElementById('calWidget');
+      const calMonthEl = document.getElementById('calMonth');
+      const calYearEl = document.getElementById('calYear');
+      const calGridEl = document.getElementById('calGrid');
+      const calToggleBtn = document.getElementById('calToggleBtn');
+      const calToggleIcon = document.getElementById('calToggleIcon');
+      let calExpanded = false;
+
+      function renderCalendar() {
+        const today = new Date();
+        const year = today.getFullYear();
+        const month = today.getMonth();
+        const date = today.getDate();
+        calMonthEl.textContent = `${month + 1}月`;
+        calYearEl.textContent = String(year);
+
+        const firstDay = new Date(year, month, 1);
+        const startOffset = (firstDay.getDay() + 6) % 7;
+        const gridStart = new Date(year, month, 1 - startOffset);
+
+        const weeks = [];
+        let todayRow = 0;
+        for (let w = 0; w < 6; w++) {
+          const row = [];
+          for (let d = 0; d < 7; d++) {
+            const cur = new Date(gridStart);
+            cur.setDate(gridStart.getDate() + w * 7 + d);
+            const isToday = cur.getFullYear() === year && cur.getMonth() === month && cur.getDate() === date;
+            if (isToday) todayRow = w;
+            row.push({ day: cur.getDate(), inMonth: cur.getMonth() === month, isToday });
+          }
+          weeks.push(row);
+        }
+
+        const shownWeeks = calExpanded ? weeks : (() => {
+          const start = Math.max(0, Math.min(weeks.length - 3, todayRow - 1));
+          return weeks.slice(start, start + 3);
+        })();
+
+        calGridEl.innerHTML = '';
+        shownWeeks.forEach((row, rIdx) => {
+          row.forEach(cell => {
+            const div = document.createElement('div');
+            const isMid = !calExpanded && rIdx === 1 && cell.inMonth;
+            div.className = 'cal-day' + (cell.inMonth ? (isMid ? ' mid-week' : '') : ' dim') + (cell.isToday ? ' today' : '');
+            div.textContent = cell.day;
+            calGridEl.appendChild(div);
+          });
+        });
+
+        calWidget.classList.toggle('expanded', calExpanded);
+        calToggleIcon.innerHTML = calExpanded
+          ? '<circle cx="3" cy="3" r="1"/><circle cx="6" cy="3" r="1"/><circle cx="9" cy="3" r="1"/><circle cx="3" cy="6" r="1"/><circle cx="6" cy="6" r="1"/><circle cx="9" cy="6" r="1"/><circle cx="3" cy="9" r="1"/><circle cx="6" cy="9" r="1"/><circle cx="9" cy="9" r="1"/>'
+          : '<line x1="2" y1="3" x2="10" y2="3"></line><line x1="2" y1="6" x2="10" y2="6"></line><line x1="2" y1="9" x2="10" y2="9"></line>';
+      }
+      renderCalendar();
+      const toggleCal = (e) => {
+        e.stopPropagation();
+        calExpanded = !calExpanded;
+        renderCalendar();
+        toast(calExpanded ? '已展开全月视图' : '已收起为三周视图');
+      };
+      calWidget.addEventListener('click', toggleCal);
+      calToggleBtn.addEventListener('click', toggleCal);
+
+      // Board State (100% generic public demo content — zero personal info!)
+      function fmtDayOffset(off) {
+        const d = new Date(nowBase);
+        d.setDate(d.getDate() + off);
+        return `${d.getMonth() + 1}/${d.getDate()}`;
+      }
+
+      let pageOffset = 0; // 0 shows [0, 1]; -1 shows [-1, 0]; -2 shows [-2, -1]
+      let nextId = 10;
+      let notes = [
+        { id: 1, col: 'pin', title: '本周重点', body: '整理 v1.13 发布说明；\n完善项目在线展示页；\n检查公开包零敏感词', theme: 2, sticker: 'happy' },
+        { id: 2, col: 'pin', title: '节气口径', body: '界面显示约 15 天的节气\n区间；多天显示同名不是\nbug，插件给的是「第N天」', theme: 1, sticker: '' },
+        { id: 3, col: '0', title: '周报准备', body: '梳理本周完成事项与计划', theme: 1, sticker: '' },
+        { id: 4, col: '0', title: '森空岛', body: '签到：示例奖励 x500', theme: 3, sticker: '' },
+        { id: 5, col: '1', title: '阅读清单', body: '读两章喜欢的书并做笔记', theme: 1, sticker: '' },
+        { id: 6, col: '-1', title: '昨日已完成', body: '历史页同样支持拖动、编辑\n与新建便签', theme: 4, sticker: '' },
+      ];
+      let favorites = [
+        { id: 101, title: '周报模板', body: '1. 本周推进\n2. 下周计划\n3. 风险与依赖', theme: 2, sticker: 'note' },
+        { id: 102, title: 'AI 接口示例', body: '往 @Resources/ai_drop.txt\n写 GBK 制表符行', theme: 4, sticker: 'gift' },
+      ];
+
+      let dragNoteId = null;
+      const boardColsEl = document.getElementById('boardColumns');
+
+      function getColMeta(colKey) {
+        const c = CITIES[cityIdx];
+        if (colKey === 'pin') return { label: '常驻', isPin: true, sub: '' };
+        if (colKey === '-2') return { label: `前天 ${fmtDayOffset(-2)}`, sub: '晴 -5~4°' };
+        if (colKey === '-1') return { label: `昨天 ${fmtDayOffset(-1)}`, sub: '多云 -2~5°' };
+        if (colKey === '0') return { label: `今天 ${fmtDayOffset(0)}`, isToday: true, sub: c.sub0 };
+        return { label: `明天 ${fmtDayOffset(1)}`, sub: c.sub1 };
+      }
+
+      function renderBoard() {
+        boardColsEl.innerHTML = '';
+        const colOrder = ['pin', String(pageOffset), String(pageOffset + 1)];
+
+        colOrder.forEach((colKey, idx) => {
+          const meta = getColMeta(colKey);
+          const wrap = document.createElement('div');
+          wrap.className = 'col-wrap' + (colKey === 'pin' ? ' pinned-col' : '');
+
+          const head = document.createElement('div');
+          head.className = 'col-head';
+
+          if (idx === 1) {
+            const pager = document.createElement('span');
+            pager.className = 'pager-btns';
+            const prevBtn = document.createElement('button');
+            prevBtn.type = 'button';
+            prevBtn.className = 'pager-btn' + (pageOffset <= -2 ? ' hidden' : '');
+            prevBtn.textContent = '‹';
+            prevBtn.title = '查看更早一天';
+            prevBtn.addEventListener('click', (e) => { e.stopPropagation(); pageOffset = Math.max(-2, pageOffset - 1); renderBoard(); });
+
+            const nextBtn = document.createElement('button');
+            nextBtn.type = 'button';
+            nextBtn.className = 'pager-btn' + (pageOffset >= 0 ? ' hidden' : '');
+            nextBtn.textContent = '›';
+            nextBtn.title = '回到后一天';
+            nextBtn.addEventListener('click', (e) => { e.stopPropagation(); pageOffset = Math.min(0, pageOffset + 1); renderBoard(); });
+
+            pager.append(prevBtn, nextBtn);
+            head.appendChild(pager);
+          }
+
+          const titleMain = document.createElement('div');
+          titleMain.className = 'col-title-main' + (meta.isToday ? ' is-today' : '');
+          titleMain.textContent = meta.label;
+          head.appendChild(titleMain);
+
+          if (meta.sub) {
+            const sub = document.createElement('div');
+            sub.className = 'col-weather-sub';
+            sub.textContent = meta.sub;
+            head.appendChild(sub);
+          }
+
+          const list = document.createElement('div');
+          list.className = 'col-list';
+          list.dataset.col = colKey;
+
+          list.addEventListener('dragover', (e) => { e.preventDefault(); list.classList.add('drag-over'); });
+          list.addEventListener('dragleave', () => list.classList.remove('drag-over'));
+          list.addEventListener('drop', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            list.classList.remove('drag-over');
+            if (dragNoteId == null) return;
+            const item = notes.find(n => n.id === dragNoteId);
+            if (!item) return;
+            item.col = colKey;
+            notes = [...notes.filter(n => n.id !== item.id), item];
+            dragNoteId = null;
+            renderBoard();
+            toast(`已移动到「${meta.label.split(' ')[0]}」`);
+          });
+
+          const colNotes = notes.filter(n => n.col === colKey);
+          if (colNotes.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'empty-slot';
+            empty.textContent = '拖放卡片到这里';
+            list.appendChild(empty);
+          } else {
+            colNotes.forEach(n => list.appendChild(createCardEl(n)));
+          }
+
+          wrap.append(head, list);
+
+          if (colKey === 'pin') {
+            const rail = document.createElement('div');
+            rail.className = 'pin-scroll-rail';
+            rail.innerHTML = '<span class="pin-scroll-thumb"></span><span class="pin-scroll-arrow">▾</span>';
+            wrap.appendChild(rail);
+          }
+
+          boardColsEl.appendChild(wrap);
+        });
+      }
+
+      function createCardEl(n) {
+        const card = document.createElement('div');
+        const isEmptyBody = !n.body.trim();
+        card.className = 'note-card' + (n.sticker ? ' has-sticker' : '') + (isEmptyBody ? ' is-empty-body' : '');
+        card.dataset.theme = n.theme;
+        card.draggable = true;
+
+        card.addEventListener('dragstart', (e) => {
+          dragNoteId = n.id;
+          card.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', String(n.id));
+        });
+        card.addEventListener('dragend', () => {
+          card.classList.remove('dragging');
+          document.querySelectorAll('.col-list').forEach(el => el.classList.remove('drag-over'));
+        });
+        card.addEventListener('click', (e) => e.stopPropagation());
+
+        // Short centered top pill hit strip
+        const barHit = document.createElement('div');
+        barHit.className = 'note-bar-hit';
+        barHit.title = '单击切换主题色';
+        const bar = document.createElement('div');
+        bar.className = 'note-bar';
+        barHit.appendChild(bar);
+        barHit.addEventListener('click', (e) => {
+          e.stopPropagation();
+          n.theme = (n.theme % 4) + 1;
+          card.dataset.theme = n.theme;
+          toast(`已切换配色：${THEME_NAMES[n.theme]}`);
+        });
+
+        const inner = document.createElement('div');
+        inner.className = 'note-inner';
+
+        const headRow = document.createElement('div');
+        headRow.className = 'note-head-row';
+
+        const titleWrap = document.createElement('div');
+        titleWrap.className = 'note-title-wrap';
+        const dot = document.createElement('span');
+        dot.className = 'note-dot';
+        const titleEl = document.createElement('div');
+        titleEl.className = 'note-title';
+        titleEl.textContent = n.title;
+        titleEl.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
+          titleEl.contentEditable = 'true';
+          titleEl.focus();
+          card.draggable = false;
+        });
+        titleEl.addEventListener('blur', () => {
+          titleEl.contentEditable = 'false';
+          n.title = titleEl.textContent.trim() || '新便签';
+          titleEl.textContent = n.title;
+          card.draggable = true;
+        });
+        titleEl.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); titleEl.blur(); }
+        });
+        titleWrap.append(dot, titleEl);
+
+        const acts = document.createElement('div');
+        acts.className = 'note-actions';
+
+        const stkBtn = document.createElement('button');
+        stkBtn.type = 'button';
+        stkBtn.className = 'note-icon-btn';
+        stkBtn.textContent = '✦';
+        stkBtn.title = '切换角标贴图';
+        stkBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const cur = STICKERS.indexOf(n.sticker);
+          n.sticker = cur === -1 ? STICKERS[0] : (cur === STICKERS.length - 1 ? '' : STICKERS[cur + 1]);
+          renderBoard();
+          toast(n.sticker ? `贴图：${n.sticker}` : '已移除贴图');
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'note-icon-btn del';
+        delBtn.textContent = '×';
+        delBtn.title = '移入演示收藏库';
+        delBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          notes = notes.filter(item => item.id !== n.id);
+          favorites.unshift({ id: n.id, title: n.title, body: n.body, theme: n.theme, sticker: n.sticker });
+          renderBoard();
+          renderFavs();
+          toast('已移入 ★ 收藏库，可随时恢复');
+        });
+
+        acts.append(stkBtn, delBtn);
+        headRow.append(titleWrap, acts);
+
+        const bodyEl = document.createElement('div');
+        bodyEl.className = 'note-body';
+        bodyEl.textContent = n.body;
+        bodyEl.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
+          bodyEl.contentEditable = 'true';
+          bodyEl.focus();
+          card.draggable = false;
+        });
+        bodyEl.addEventListener('blur', () => {
+          bodyEl.contentEditable = 'false';
+          n.body = bodyEl.innerText.trim();
+          card.draggable = true;
+          card.classList.toggle('is-empty-body', !n.body);
+        });
+
+        inner.append(headRow, bodyEl);
+        card.append(barHit, inner);
+
+        if (n.sticker) {
+          const img = document.createElement('img');
+          img.className = 'note-sticker';
+          img.src = `assets/img/${n.sticker}.png`;
+          img.alt = '';
+          card.appendChild(img);
+        }
+
+        return card;
+      }
+
+      // Favorites Drawer
+      const favDrawer = document.getElementById('favDrawer');
+      const favList = document.getElementById('favList');
+      const starBtn = document.getElementById('starBtn');
+      const favCloseBtn = document.getElementById('favCloseBtn');
+
+      function renderFavs() {
+        favList.innerHTML = '';
+        if (favorites.length === 0) {
+          favList.innerHTML = '<div style="font-size:12px;color:var(--text-muted);text-align:center;padding:12px 0;">收藏库暂时空空如也</div>';
+          return;
+        }
+        favorites.slice(0, 6).forEach(f => {
+          const row = document.createElement('div');
+          row.className = 'fav-item';
+          row.innerHTML = `
+            <div style="min-width:0;">
+              <div class="fav-item-title">${f.title}</div>
+              <div class="fav-item-sub">${(f.body || '(空便签)').replace(/\n/g, ' ')}</div>
+            </div>
+            <span class="fav-item-act">恢复到今天</span>
+          `;
+          row.addEventListener('click', (e) => {
+            e.stopPropagation();
+            favorites = favorites.filter(x => x.id !== f.id);
+            notes.push({ id: nextId++, col: '0', title: f.title, body: f.body, theme: f.theme || 1, sticker: f.sticker || '' });
+            pageOffset = 0;
+            renderFavs();
+            renderBoard();
+            toast(`已恢复「${f.title}」到今天`);
+          });
+          favList.appendChild(row);
+        });
+      }
+      renderFavs();
+      renderBoard();
+
+      // Palette swatches sync to interactive board
+      document.querySelectorAll('[data-apply-theme]').forEach(sw => {
+        sw.addEventListener('click', () => {
+          const t = Number(sw.dataset.applyTheme);
+          notes.forEach(n => { if (n.col === '0') n.theme = t; });
+          renderBoard();
+          document.getElementById('demo').scrollIntoView({ behavior: 'smooth', block: 'center' });
+          toast(`已将「今天」列便签切换为：${THEME_NAMES[t]}`);
+        });
+      });
+
+      // New Note button
+      document.getElementById('newZoneBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const theme = (nextId % 4) + 1;
+        const sticker = STICKERS[nextId % STICKERS.length];
+        notes.push({ id: nextId++, col: '0', title: '新便签', body: '双击此处即可编辑内容', theme, sticker });
+        pageOffset = 0;
+        renderBoard();
+        toast('已在「今天」列新建便签，点顶部短条可换色');
+      });
+
+      // Title click
+      document.getElementById('boardTitle').addEventListener('click', (e) => {
+        e.stopPropagation();
+        toast('桌面版中，单击标题打开设置页的「帮助」页签');
+      });
+
+      // 37-Dot Circular LED Matrix Pattern (3/5/7/7/7/5/3)
+      const LED_DOTS = [];
+      for (let gy = -3; gy <= 3; gy++) {
+        for (let gx = -3; gx <= 3; gx++) {
+          const d = Math.hypot(gx, gy);
+          if (d <= 3.17) {
+            const taper = d <= 1.45 ? 1 : Math.max(0.16, 1 - Math.pow((d - 1.45) / 2.35, 1.5));
+            LED_DOTS.push({ gx, gy, dist: d, taper });
+          }
+        }
+      }
+
+      // Star 37-dot LED Pulse
+      const favCanvas = document.getElementById('favLedCanvas');
+      const favCtx = favCanvas.getContext('2d');
+      favCanvas.width = 192;
+      favCanvas.height = 192;
+      let favPulseStart = null, favRaf = null;
+
+      function triggerFavPulse() {
+        favPulseStart = performance.now();
+        if (!favRaf) favRaf = requestAnimationFrame(drawFavPulse);
+      }
+      function drawFavPulse(ts) {
+        favCtx.clearRect(0, 0, favCanvas.width, favCanvas.height);
+        const elapsed = ts - favPulseStart;
+        const hold = 50, dur = 670;
+        if (elapsed >= hold + dur) { favRaf = null; return; }
+        const phase = elapsed < hold ? 0 : Math.min(1, (elapsed - hold) / dur);
+        const radius = 0.2 + 2.9 * (1 - Math.pow(1 - phase, 1.5));
+        const fade = 1 - Math.pow(phase, 1.6);
+        const cx = 96, cy = 96, pitch = 19;
+        for (const dot of LED_DOTS) {
+          const x = cx + dot.gx * pitch;
+          const y = cy + dot.gy * pitch;
+          const ring = Math.exp(-Math.pow((radius - dot.dist) / 0.72, 2));
+          const lit = radius > dot.dist ? 0.22 : 0;
+          const a = Math.min(1, fade * dot.taper * (lit + 0.9 * ring));
+          if (a < 0.02) continue;
+          const g = favCtx.createRadialGradient(x, y, 0.5, x, y, 9);
+          g.addColorStop(0, `rgba(255,246,214,${Math.min(1, a * 1.1)})`);
+          g.addColorStop(0.35, `rgba(245,201,123,${a * 0.75})`);
+          g.addColorStop(1, 'rgba(245,201,123,0)');
+          favCtx.fillStyle = g;
+          favCtx.beginPath(); favCtx.arc(x, y, 9, 0, Math.PI * 2); favCtx.fill();
+          favCtx.fillStyle = `rgba(255,246,214,${Math.min(1, a * 0.95)})`;
+          favCtx.beginPath(); favCtx.roundRect(x - 3.6, y - 3.6, 7.2, 7.2, 1.5); favCtx.fill();
+        }
+        favRaf = requestAnimationFrame(drawFavPulse);
+      }
+
+      starBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        triggerFavPulse();
+        const open = favDrawer.classList.toggle('open');
+        starBtn.classList.toggle('active', open);
+        favDrawer.setAttribute('aria-hidden', String(!open));
+      });
+      favCloseBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        favDrawer.classList.remove('open');
+        starBtn.classList.remove('active');
+        favDrawer.setAttribute('aria-hidden', 'true');
+      });
+
+      // Background Click 3-Slot Concurrent 37-Dot LED Fireworks
+      const rainBoard = document.getElementById('rainBoard');
+      const bgCanvas = document.getElementById('bgLedCanvas');
+      const bgCtx = bgCanvas.getContext('2d');
+      const slots = [];
+
+      function sizeBgCanvas() {
+        const rect = rainBoard.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        bgCanvas.width = Math.max(1, Math.round(rect.width * dpr));
+        bgCanvas.height = Math.max(1, Math.round(rect.height * dpr));
+        bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      sizeBgCanvas();
+      window.addEventListener('resize', sizeBgCanvas);
+
+      let bgRaf = null;
+      function spawnBgBurst(clientX, clientY) {
+        if (slots.length >= 3) return;
+        const rect = rainBoard.getBoundingClientRect();
+        const pitch = 10;
+        const i = Math.round((clientX - rect.left - 5) / pitch);
+        const j = Math.round((clientY - rect.top - 5) / pitch);
+        const themeIdx = ((Math.abs(i + 2 * j)) % 4) + 1;
+        slots.push({ cx: 5 + i * pitch, cy: 5 + j * pitch, rgb: THEME_ACCENTS[themeIdx], start: performance.now() });
+        if (!bgRaf) bgRaf = requestAnimationFrame(drawBgBursts);
+      }
+
+      function drawBgBursts(ts) {
+        const rect = rainBoard.getBoundingClientRect();
+        bgCtx.clearRect(0, 0, rect.width, rect.height);
+        const hold = 50, dur = 680, pitch = 10;
+        for (let s = slots.length - 1; s >= 0; s--) {
+          const b = slots[s];
+          const elapsed = ts - b.start;
+          if (elapsed >= hold + dur) { slots.splice(s, 1); continue; }
+          const phase = elapsed < hold ? 0 : Math.min(1, (elapsed - hold) / dur);
+          const radius = 0.2 + 4.8 * (1 - Math.pow(1 - phase, 1.5));
+          const fade = 1 - Math.pow(phase, 1.6);
+          const [r, g, bl] = b.rgb;
+          for (const dot of LED_DOTS) {
+            const x = b.cx + dot.gx * pitch;
+            const y = b.cy + dot.gy * pitch;
+            const main = Math.exp(-Math.pow((radius - dot.dist) / 0.62, 2));
+            const lit = radius > dot.dist ? 0.28 : 0;
+            const a = Math.min(1, fade * dot.taper * (lit + 0.92 * main));
+            if (a < 0.015) continue;
+            bgCtx.fillStyle = `rgba(${r},${g},${bl},${a * 0.24})`;
+            bgCtx.beginPath(); bgCtx.arc(x, y, 4.6, 0, Math.PI * 2); bgCtx.fill();
+            bgCtx.fillStyle = `rgba(${r},${g},${bl},${Math.min(1, a * 0.92)})`;
+            bgCtx.beginPath(); bgCtx.roundRect(x - 2.5, y - 2.5, 5, 5, 0.9); bgCtx.fill();
+            const coreA = fade * dot.taper * Math.exp(-Math.pow((radius - dot.dist) / 0.42, 2)) * 0.72;
+            if (coreA > 0.03) {
+              bgCtx.fillStyle = `rgba(255,250,236,${Math.min(1, coreA)})`;
+              bgCtx.beginPath(); bgCtx.roundRect(x - 1.6, y - 1.6, 3.2, 3.2, 0.6); bgCtx.fill();
+            }
+          }
+        }
+        bgRaf = slots.length > 0 ? requestAnimationFrame(drawBgBursts) : null;
+      }
+
+      rainBoard.addEventListener('click', (e) => {
+        if (favDrawer.classList.contains('open')) {
+          favDrawer.classList.remove('open');
+          starBtn.classList.remove('active');
+        }
+        spawnBgBurst(e.clientX, e.clientY);
+      });
+
+      setTimeout(() => {
+        const rect = rainBoard.getBoundingClientRect();
+        spawnBgBurst(rect.left + rect.width * 0.78, rect.top + rect.height * 0.76);
+      }, 900);
+    })();
+  </script>
+</body>
+</html>
