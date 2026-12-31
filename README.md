@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href="https://zhumengaoxuan.github.io/fatfish-rainmeter/">
-  <img src="https://zhumengaoxuan.github.io/fatfish-rainmeter/assets/banner.svg" alt="FatFishNote 肥鱼便签" width="100%" />
+  <img src="https://raw.githubusercontent.com/zhumengaoxuan/fatfish-rainmeter/gh-pages/assets/banner.svg" alt="FatFishNote 肥鱼便签" width="100%" />
 </a>
 
 <br />
