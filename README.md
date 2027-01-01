@@ -20,7 +20,7 @@
 <p>
   <a href="https://zhumengaoxuan.github.io/fatfish-rainmeter/"><strong>🌐 在线交互展示页</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/zhumengaoxuan/fatfish-rainmeter/releases/download/v1.13/FatFishNote_v1.13.rmskin"><strong>⬇️ 下载 v1.13 (.rmskin)</strong></a>
+  <a href="https://github.com/zhumengaoxuan/fatfish-rainmeter/releases/download/v1.14/FatFishNote_v1.14.rmskin"><strong>⬇️ 下载 v1.13 (.rmskin)</strong></a>
   &nbsp;·&nbsp;
   <a href="#安装">快速安装</a>
   &nbsp;·&nbsp;
@@ -55,7 +55,7 @@ FatFishNote 是一块常驻桌面的 Rainmeter 便签板：**每一天是一列�
 ## 📦 安装
 
 1. 安装 [Rainmeter 5.0+](https://www.rainmeter.net/)（依赖 `TextEdit` 插件，需 Windows 10 及以上）
-2. 前往 [GitHub Releases](https://github.com/zhumengaoxuan/fatfish-rainmeter/releases/latest) 下载 **`FatFishNote_v1.13.rmskin`** 并双击按提示安装
+2. 前往 [GitHub Releases](https://github.com/zhumengaoxuan/fatfish-rainmeter/releases/latest) 下载 **`FatFishNote_v1.14.rmskin`** 并双击按提示安装
 3. 安装完成后便签板自动出现在桌面上：按 `Ctrl + Alt + N` 随手记一条，或从「拖出新便签」框拖出一张卡片
 
 > **手动安装**：把 `FatFishNote` 文件夹放进 `文档\Rainmeter\Skins\`，在 Rainmeter 管理器中加载 `FatFishNote\FatFishNote.ini`。
@@ -152,6 +152,7 @@ FatFishNote 是一块常驻桌面的 Rainmeter 便签板：**每一天是一列�
 
 ## 📋 版本记录
 
+- **v1.14**：卡片外观回滚到主题色条 + 顶部柔光样式（撤销棱镜玻璃卡片实验）；顶部日历/农历跑马灯改为左起连续滚动，并按重复实测周期取模，消除回绕小跳变。
 - **v1.13**：同列拖动预览与落点一致，常驻区支持上半插前/下半插后与原位虚线框并修复扩展板面重复显示；收藏星标恢复主题香槟金；缩放仅更新可见组并引入 `setOpt`/可见性/差量更新缓存；确立 PolyForm NC 1.0 + MIT 混合许可。
 - **v1.12**：收藏星标 37 点圆形 LED 点阵脉冲（3/5/7/7/7/5/3）；空白背景三槽位并发 37 点 LED 烟花彩蛋；特效拆分为 `fx-favled.inc`、`fx-bgled.inc`。
 - **v1.11**：默认三周折叠日历与发光月份（0.42s 滑页展开全月）；三条 45° 圆头香槟金缩放手柄；新增固定头尾滚动「帮助」页签并精简原生 ToolTip。
