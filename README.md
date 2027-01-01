@@ -20,7 +20,7 @@
 <p>
   <a href="https://zhumengaoxuan.github.io/fatfish-rainmeter/"><strong>🌐 在线交互展示页</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/zhumengaoxuan/fatfish-rainmeter/releases/download/v1.14/FatFishNote_v1.14.rmskin"><strong>⬇️ 下载 v1.13 (.rmskin)</strong></a>
+  <a href="https://github.com/zhumengaoxuan/fatfish-rainmeter/releases/download/v1.14/FatFishNote_v1.14.rmskin"><strong>⬇️ 下载 v1.14 (.rmskin)</strong></a>
   &nbsp;·&nbsp;
   <a href="#安装">快速安装</a>
   &nbsp;·&nbsp;
