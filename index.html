@@ -243,7 +243,7 @@
       margin-bottom: 36px;
     }
 
-    /* 1:1 Authentic FatFishNote v1.13 Interactive Board Stage */
+    /* 1:1 Authentic FatFishNote v1.14 Interactive Board Stage */
     .board-stage {
       position: relative;
       max-width: 892px;
@@ -1205,7 +1205,7 @@
       <a href="#top" class="brand">
         <img src="assets/img/note.png" alt="FatFishNote icon" />
         <span>FatFishNote</span>
-        <span class="ver-pill">v1.13</span>
+        <span class="ver-pill">v1.14</span>
       </a>
       <div class="nav-links">
         <a href="#demo">交互体验</a>
@@ -1216,7 +1216,7 @@
       </div>
       <div class="nav-actions">
         <a class="btn btn-ghost btn-sm" href="https://github.com/zhumengaoxuan/fatfish-rainmeter" target="_blank" rel="noopener">GitHub</a>
-        <a class="btn btn-primary btn-sm" href="https://github.com/zhumengaoxuan/fatfish-rainmeter/releases/download/v1.13/FatFishNote_v1.13.rmskin">下载 v1.13</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/zhumengaoxuan/fatfish-rainmeter/releases/download/v1.14/FatFishNote_v1.14.rmskin">下载 v1.14</a>
       </div>
     </nav>
   </div>
@@ -1232,9 +1232,9 @@
         每一天是一列，便签是列里的卡片。随手记、拖拽排、自动生成周期任务；重要的固定在左侧常驻区，暂不用的收进收藏库，数据全部保存为本地纯文本。
       </p>
       <div class="hero-cta">
-        <a class="btn btn-primary btn-lg" href="https://github.com/zhumengaoxuan/fatfish-rainmeter/releases/download/v1.13/FatFishNote_v1.13.rmskin">
+        <a class="btn btn-primary btn-lg" href="https://github.com/zhumengaoxuan/fatfish-rainmeter/releases/download/v1.14/FatFishNote_v1.14.rmskin">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-          下载 FatFishNote_v1.13.rmskin（1.1 MB）
+          下载 FatFishNote_v1.14.rmskin（1.1 MB）
         </a>
         <a class="btn btn-ghost btn-lg" href="https://github.com/zhumengaoxuan/fatfish-rainmeter" target="_blank" rel="noopener">
           查看源码与文档
@@ -1242,7 +1242,7 @@
       </div>
       <div class="hero-meta">零遥测 · 演示数据已脱敏 · PolyForm Noncommercial 1.0.0（贴图 MIT）</div>
 
-      <!-- 1:1 Authentic FatFishNote v1.13 Interactive Board -->
+      <!-- 1:1 Authentic FatFishNote v1.14 Interactive Board -->
       <div id="demo" class="board-stage">
         <div class="rain-board" id="rainBoard">
           <canvas id="bgLedCanvas"></canvas>
@@ -1378,7 +1378,7 @@
         <article class="bento-card">
           <div class="top-accent" style="background:linear-gradient(90deg,var(--t1-accent),var(--t2-accent),var(--t3-accent),var(--t4-accent))"></div>
           <h3>星夜细节 & 0.6×–2.5× 缩放</h3>
-          <p>22 枚天气图标、当季番剧便签、烘焙发光月份与时钟、三周/全月滑动切换、37 点 LED 彩蛋；v1.13 引入可见组与状态缓存优化。</p>
+          <p>22 枚天气图标、当季番剧便签、烘焙发光月份与时钟、三周/全月滑动切换、37 点 LED 彩蛋；v1.14 将日历/农历跑马灯改为左起连续滚动，卡片外观回归主题色条与顶部柔光。</p>
         </article>
       </div>
     </section>
@@ -1439,7 +1439,7 @@
         <div class="step-card">
           <div class="step-num">2</div>
           <h3>双击安装包</h3>
-          <p>下载 <a href="https://github.com/zhumengaoxuan/fatfish-rainmeter/releases/download/v1.13/FatFishNote_v1.13.rmskin">FatFishNote_v1.13.rmskin</a>，双击按向导安装，便签板会自动出现在桌面。</p>
+          <p>下载 <a href="https://github.com/zhumengaoxuan/fatfish-rainmeter/releases/download/v1.14/FatFishNote_v1.14.rmskin">FatFishNote_v1.14.rmskin</a>，双击按向导安装，便签板会自动出现在桌面。</p>
         </div>
         <div class="step-card">
           <div class="step-num">3</div>
@@ -1462,6 +1462,17 @@
       </div>
       <div class="timeline">
         <article class="rel-card latest">
+          <div class="rel-tag">v1.14</div>
+          <div class="rel-body">
+            <strong>卡片外观回滚，日历跑马灯连续滚动</strong>
+            <ul>
+              <li>卡片外观回滚到主题色条 + 顶部柔光样式，撤销未发布的棱镜玻璃卡片实验。</li>
+              <li>顶部日历/农历长文本改为从左侧起点连续滚动，并按重复单元实测周期取模，消除回绕时的小跳变。</li>
+              <li>README 首页改版：新增顶部横幅与状态徽章，同步 v1.14 下载链接和版本记录。</li>
+            </ul>
+          </div>
+        </article>
+        <article class="rel-card">
           <div class="rel-tag">v1.13</div>
           <div class="rel-body">
             <strong>拖拽手感、性能缓存与混合许可</strong>
@@ -1685,7 +1696,7 @@
       let pageOffset = 0; // 0 shows [0, 1]; -1 shows [-1, 0]; -2 shows [-2, -1]
       let nextId = 10;
       let notes = [
-        { id: 1, col: 'pin', title: '本周重点', body: '整理 v1.13 发布说明；\n完善项目在线展示页；\n检查公开包零敏感词', theme: 2, sticker: 'happy' },
+        { id: 1, col: 'pin', title: '本周重点', body: '整理 v1.14 发布说明；\n完善项目在线展示页；\n检查公开包零敏感词', theme: 2, sticker: 'happy' },
         { id: 2, col: 'pin', title: '节气口径', body: '界面显示约 15 天的节气\n区间；多天显示同名不是\nbug，插件给的是「第N天」', theme: 1, sticker: '' },
         { id: 3, col: '0', title: '周报准备', body: '梳理本周完成事项与计划', theme: 1, sticker: '' },
         { id: 4, col: '0', title: '森空岛', body: '签到：示例奖励 x500', theme: 3, sticker: '' },
